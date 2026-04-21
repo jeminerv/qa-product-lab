@@ -1,0 +1,2039 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA com Visão de Produto: Guia Prático</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #1a1a24;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.13);
+    --text: #f0eee8;
+    --muted: #888;
+    --accent: #c8ff57;
+    --accent2: #57c8ff;
+    --accent3: #ff7c57;
+    --red: #ff4d4d;
+    --green: #57ffb8;
+    --font-display: 'DM Serif Display', serif;
+    --font-sans: 'Syne', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    cursor: none;
+  }
+  /* CURSOR */
+  #cursor {
+    position: fixed; width: 10px; height: 10px; border-radius: 50%;
+    background: var(--accent); pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.05s, width 0.2s, height 0.2s, background 0.2s;
+    mix-blend-mode: exclusion;
+  }
+  #cursor-ring {
+    position: fixed; width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid rgba(200,255,87,0.4); pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: all 0.12s;
+    mix-blend-mode: exclusion;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1; opacity: 0.6;
+  }
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 1.2rem 3rem;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,10,15,0.85);
+    backdrop-filter: blur(20px);
+  }
+  .nav-logo { font-family: var(--font-mono); font-size: 13px; color: var(--accent); letter-spacing: 0.1em; }
+  .nav-links { display: flex; gap: 2.5rem; }
+  .nav-links a { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text); }
+  /* SECTIONS */
+  section { position: relative; z-index: 2; }
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 0 3rem 4rem;
+    overflow: hidden;
+  }
+  .hero-grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(200,255,87,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(200,255,87,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 60% at 20% 50%, black 0%, transparent 100%);
+  }
+  .hero-scan {
+    position: absolute; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(200,255,87,0.3), transparent);
+    animation: scan 4s linear infinite;
+    pointer-events: none;
+  }
+  @keyframes scan { 0%{top:0%} 100%{top:100%} }
+  .hero-tag {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em;
+    color: var(--accent); text-transform: uppercase;
+    border: 1px solid rgba(200,255,87,0.25);
+    display: inline-block; padding: 5px 12px; border-radius: 2px;
+    margin-bottom: 2rem;
+  }
+  h1.hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 5.5vw, 5.2rem);
+    line-height: 0.97;
+    letter-spacing: -0.02em;
+    max-width: 820px;
+    margin-bottom: 2rem;
+  }
+  h1.hero-title em { font-style: italic; color: var(--accent); }
+  .hero-sub {
+    font-size: 16px; color: var(--muted); max-width: 520px;
+    line-height: 1.75; margin-bottom: 3rem;
+  }
+  .hero-ctas { display: flex; gap: 1rem; align-items: center; }
+  .btn-primary {
+    background: var(--accent); color: #0a0a0f;
+    font-family: var(--font-sans); font-size: 13px; font-weight: 700;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 14px 28px; border: none; border-radius: 2px;
+    cursor: none; transition: all 0.2s;
+    text-decoration: none; display: inline-block;
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(200,255,87,0.3); }
+  .btn-ghost {
+    background: transparent; color: var(--text);
+    font-family: var(--font-sans); font-size: 13px; font-weight: 600;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 13px 28px; border: 1px solid var(--border2);
+    border-radius: 2px; cursor: none; transition: all 0.2s;
+    text-decoration: none; display: inline-block;
+  }
+  .btn-ghost:hover { border-color: var(--text); }
+  .hero-scroll {
+    position: absolute; right: 3rem; bottom: 3rem;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em;
+    color: var(--muted); text-transform: uppercase;
+  }
+  .hero-scroll-line {
+    width: 1px; height: 60px; background: linear-gradient(var(--muted), transparent);
+    animation: scrolldown 1.5s ease-in-out infinite;
+  }
+  @keyframes scrolldown { 0%,100%{transform:scaleY(1);opacity:1} 50%{transform:scaleY(0.5);opacity:0.3} }
+  /* STATS BAR */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    border: 1px solid var(--border);
+    border-left: none; border-right: none;
+    background: var(--bg2);
+  }
+  .stat-item {
+    padding: 2.5rem 3rem;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; justify-content: flex-start;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num-wrap {
+    display: flex; align-items: baseline; gap: 3px;
+    margin-bottom: 0.6rem;
+  }
+  .stat-num {
+    font-family: var(--font-display); font-size: 3.5rem;
+    color: var(--accent); line-height: 1;
+  }
+  .stat-suffix {
+    font-family: var(--font-display); font-size: 2rem;
+    color: var(--accent); line-height: 1;
+  }
+  .stat-label { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  /* GAME SECTION */
+  #game {
+    padding: 8rem 3rem;
+    background: var(--bg2);
+  }
+  .section-eyebrow {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.2em;
+    color: var(--accent2); text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  .section-title {
+    font-family: var(--font-display); font-size: clamp(2.2rem, 4vw, 3.8rem);
+    line-height: 1.05; letter-spacing: -0.02em; margin-bottom: 1.5rem;
+  }
+  .section-sub { font-size: 15px; color: var(--muted); max-width: 560px; line-height: 1.7; margin-bottom: 3rem; }
+  /* GAME ARENA */
+  #game-arena {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 3rem;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3rem;
+    align-items: start;
+  }
+  .arena-left { }
+  #bug-canvas-wrap {
+    position: relative;
+    background: #0d0d18;
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    overflow: hidden;
+    height: 380px;
+  }
+  canvas#bug-canvas { display: block; width: 100%; height: 100%; }
+  .game-ui-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.8rem 1.2rem;
+    border-bottom: 1px solid var(--border);
+    background: rgba(0,0,0,0.4);
+    font-family: var(--font-mono); font-size: 11px;
+  }
+  .game-ui-bar .score { color: var(--accent); }
+  .game-ui-bar .lives { color: var(--accent3); letter-spacing: 0.1em; }
+  .arena-right { display: flex; flex-direction: column; gap: 1.5rem; }
+  .bug-log-title {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.15em;
+    color: var(--muted); text-transform: uppercase;
+    padding-bottom: 0.8rem; border-bottom: 1px solid var(--border);
+  }
+  #bug-log { display: flex; flex-direction: column; gap: 0.6rem; max-height: 260px; overflow-y: auto; }
+  .bug-entry {
+    padding: 0.8rem 1rem;
+    border-left: 3px solid transparent;
+    border-radius: 0 2px 2px 0;
+    background: rgba(255,255,255,0.03);
+    font-size: 12px; line-height: 1.5;
+    animation: bugIn 0.3s ease-out;
+  }
+  @keyframes bugIn { from{opacity:0;transform:translateX(-8px)} to{opacity:1;transform:translateX(0)} }
+  .bug-entry.critical { border-color: var(--red); }
+  .bug-entry.high { border-color: var(--accent3); }
+  .bug-entry.medium { border-color: #ffcc00; }
+  .bug-entry.low { border-color: var(--accent2); }
+  .bug-entry .bug-id { font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+  .bug-entry .bug-desc { color: var(--text); margin-top: 3px; }
+  .bug-entry .bug-severity {
+    font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase;
+    font-family: var(--font-mono); margin-top: 4px;
+  }
+  .bug-entry.critical .bug-severity { color: var(--red); }
+  .bug-entry.high .bug-severity { color: var(--accent3); }
+  .bug-entry.medium .bug-severity { color: #ffcc00; }
+  .bug-entry.low .bug-severity { color: var(--accent2); }
+  .game-controls { display: flex; gap: 0.8rem; flex-wrap: wrap; }
+  .btn-sm {
+    font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; padding: 8px 16px;
+    border: 1px solid var(--border2); border-radius: 2px;
+    background: transparent; color: var(--text); cursor: none;
+    transition: all 0.15s;
+  }
+  .btn-sm:hover { background: rgba(255,255,255,0.06); }
+  .btn-sm.active { background: var(--accent); color: #0a0a0f; border-color: var(--accent); }
+  .impact-meter {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 2px; padding: 1.2rem;
+  }
+  .impact-title { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; margin-bottom: 1rem; }
+  .impact-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .impact-bar-label { font-size: 11px; color: var(--muted); width: 100px; flex-shrink: 0; }
+  .impact-bar-track { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+  .impact-bar-fill { height: 100%; border-radius: 2px; transition: width 0.6s ease; }
+  .impact-bar-val { font-family: var(--font-mono); font-size: 11px; width: 35px; text-align: right; }
+
+  /* GAME INSIGHT */
+  .game-insight {
+    margin-top: 3rem;
+    padding: 2rem 2.5rem;
+    border: 1px solid rgba(200,255,87,0.15);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 4px 4px 0;
+    background: rgba(200,255,87,0.03);
+  }
+  .game-insight-label {
+    font-family: var(--font-mono); font-size: 10px; color: var(--accent);
+    letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 0.8rem;
+  }
+  .game-insight p { font-size: 14px; color: var(--muted); line-height: 1.75; }
+  .game-insight strong { color: var(--text); }
+
+  /* QA METHODOLOGY */
+  #methodology { padding: 8rem 3rem; }
+  .method-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; margin-top: 4rem; background: var(--border); }
+  .method-card {
+    background: var(--bg); padding: 2.5rem;
+    transition: background 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .method-card::after {
+    content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent); transform: scaleX(0); transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+  .method-card:hover { background: var(--bg2); }
+  .method-card:hover::after { transform: scaleX(1); }
+  .method-num {
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+    letter-spacing: 0.1em; margin-bottom: 1.5rem;
+  }
+  .method-icon { font-size: 2rem; margin-bottom: 1rem; }
+  .method-name { font-family: var(--font-display); font-size: 1.6rem; margin-bottom: 0.8rem; }
+  .method-desc { font-size: 13px; color: var(--muted); line-height: 1.7; }
+  .method-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 1.5rem; }
+  .tag {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em;
+    padding: 4px 10px; border: 1px solid var(--border2);
+    border-radius: 2px; color: var(--muted); text-transform: uppercase;
+  }
+
+  /* CONCEITOS */
+  #conceitos { padding: 8rem 3rem; background: var(--bg2); }
+  .conceitos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; margin-top: 4rem; }
+  .conceito-card {
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 2rem;
+    background: var(--bg3);
+    position: relative;
+    transition: border-color 0.25s;
+  }
+  .conceito-card:hover { border-color: var(--border2); }
+  .conceito-accent { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 1rem; }
+  .conceito-accent.verde { color: var(--green); }
+  .conceito-accent.azul { color: var(--accent2); }
+  .conceito-accent.laranja { color: var(--accent3); }
+  .conceito-accent.amarelo { color: var(--accent); }
+  .conceito-title { font-family: var(--font-display); font-size: 1.5rem; margin-bottom: 0.8rem; line-height: 1.15; }
+  .conceito-body { font-size: 13px; color: var(--muted); line-height: 1.75; }
+  .conceito-body + .conceito-body { margin-top: 0.75rem; }
+  .conceito-example {
+    margin-top: 1.2rem;
+    padding: 1rem 1.2rem;
+    background: rgba(0,0,0,0.35);
+    border-left: 2px solid var(--border2);
+    font-family: var(--font-mono); font-size: 11px;
+    color: var(--muted); line-height: 1.6;
+    border-radius: 0 2px 2px 0;
+  }
+  .conceito-example span { color: var(--accent); }
+
+  /* PROJECTS */
+  #contextos { padding: 8rem 3rem; }
+  .projects-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5px; margin-top: 4rem; background: var(--border); }
+  .project-card {
+    background: var(--bg); padding: 3rem;
+    position: relative; overflow: hidden;
+    transition: background 0.2s;
+  }
+  .project-card:hover { background: var(--bg3); }
+  .project-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: transparent; transition: background 0.3s;
+  }
+  .project-card:nth-child(1)::before { background: var(--accent2); }
+  .project-card:nth-child(2)::before { background: var(--accent3); }
+  .project-card:nth-child(3)::before { background: var(--accent); }
+  .proj-badge {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase; padding: 4px 10px;
+    border: 1px solid; border-radius: 2px;
+    display: inline-block; margin-bottom: 1.5rem;
+  }
+  .proj-badge.onu { color: var(--accent2); border-color: rgba(87,200,255,0.3); }
+  .proj-badge.ai { color: var(--accent3); border-color: rgba(255,124,87,0.3); }
+  .proj-badge.hrtech { color: var(--accent); border-color: rgba(200,255,87,0.3); }
+  .project-name { font-family: var(--font-display); font-size: 2rem; margin-bottom: 1rem; line-height: 1.1; }
+  .project-desc { font-size: 13px; color: var(--muted); line-height: 1.75; margin-bottom: 2rem; }
+  .project-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+  .kpi { }
+  .kpi-num { font-family: var(--font-display); font-size: 1.8rem; color: var(--text); }
+  .kpi-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .project-card.full { grid-column: span 2; }
+
+  /* PROJECT DETAIL LINES */
+  .proj-detail-lines { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1.5rem; }
+  .proj-detail-line { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; }
+  .proj-detail-line .pdl-status { font-family: var(--font-mono); font-size: 11px; min-width: 60px; padding-top: 1px; }
+  .proj-detail-line .pdl-text { color: var(--muted); line-height: 1.5; }
+
+  /* KNOWLEDGE SECTION */
+  #knowledge { padding: 8rem 3rem; background: var(--bg2); }
+  .knowledge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px; margin-top: 4rem; background: var(--border); }
+  .know-card {
+    background: var(--bg2); padding: 2.5rem;
+    transition: background 0.2s;
+  }
+  .know-card:hover { background: var(--bg3); }
+  .know-tag {
+    font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.15em;
+    text-transform: uppercase; padding: 3px 8px;
+    border: 1px solid var(--border2); border-radius: 2px;
+    color: var(--muted); display: inline-block; margin-bottom: 1.2rem;
+  }
+  .know-title { font-family: var(--font-display); font-size: 1.4rem; margin-bottom: 0.8rem; }
+  .know-body { font-size: 13px; color: var(--muted); line-height: 1.75; }
+  .know-list { list-style: none; margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .know-list li { font-size: 12px; color: var(--muted); display: flex; align-items: flex-start; gap: 0.5rem; line-height: 1.55; }
+  .know-list li::before { content: '→'; color: var(--accent); font-family: var(--font-mono); font-size: 11px; margin-top: 1px; flex-shrink: 0; }
+
+  /* ABOUT */
+  #about { padding: 8rem 3rem; }
+  .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center; }
+  .about-left { }
+  .about-title { font-family: var(--font-display); font-size: clamp(2rem, 3vw, 3.2rem); line-height: 1.1; margin-bottom: 2rem; }
+  .about-title em { color: var(--accent); font-style: italic; }
+  .about-body { font-size: 14px; color: var(--muted); line-height: 1.9; }
+  .about-body p { margin-bottom: 1.2rem; }
+  .about-right { }
+  .skill-list { list-style: none; }
+  .skill-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 1.1rem 0; border-bottom: 1px solid var(--border);
+  }
+  .skill-item:first-child { border-top: 1px solid var(--border); }
+  .skill-name { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; }
+  .skill-bar-wrap { flex: 1; margin: 0 1.5rem; height: 2px; background: rgba(255,255,255,0.06); }
+  .skill-bar-fill { height: 100%; background: var(--accent); border-radius: 1px; }
+  .skill-lvl { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+  /* FOOTER */
+  footer {
+    padding: 2rem 3rem;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  }
+  /* REVEAL ANIMATIONS */
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  /* GLITCH */
+  @keyframes glitch1 {
+    0%,94%,100%{clip-path:inset(0)} 95%{clip-path:inset(30% 0 40% 0)} 96%{clip-path:inset(70% 0 10% 0)}
+  }
+  .glitch { animation: glitch1 5s infinite; }
+  /* TERMINAL */
+  .terminal {
+    background: #0a0e1a; border: 1px solid var(--border2);
+    border-radius: 4px; padding: 1.5rem; font-family: var(--font-mono);
+    font-size: 12px; line-height: 1.8;
+  }
+  .terminal-line { }
+  .terminal-prompt { color: var(--accent); margin-right: 8px; }
+  .terminal-cmd { color: var(--text); }
+  .terminal-out { color: var(--muted); }
+  .terminal-success { color: var(--green); }
+  .terminal-err { color: var(--red); }
+  .cursor-blink { animation: blink 1s step-end infinite; }
+  @keyframes blink { 50%{opacity:0} }
+  /* QA FLOW VISUAL */
+  .qa-flow { display: flex; align-items: center; gap: 0; margin-top: 2rem; flex-wrap: nowrap; overflow-x: auto; }
+  .qa-flow-step {
+    flex: 1; min-width: 120px; padding: 1.2rem 1rem;
+    background: var(--bg3); border: 1px solid var(--border);
+    text-align: center; position: relative;
+  }
+  .qa-flow-step:not(:last-child)::after {
+    content: '→'; position: absolute; right: -14px; top: 50%;
+    transform: translateY(-50%); color: var(--muted); font-size: 16px;
+    z-index: 1;
+  }
+  .qa-flow-step.highlight { border-color: var(--accent); background: rgba(200,255,87,0.04); }
+  .qa-step-icon { font-size: 1.4rem; margin-bottom: 0.4rem; }
+  .qa-step-name { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; }
+  .qa-step-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+  /* BUG TEMPLATE INTERATIVO */
+  .bug-template-wrap {
+    margin-top: 3rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bug-template-header {
+    padding: 0.9rem 1.5rem;
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 1rem;
+    font-family: var(--font-mono); font-size: 11px; color: var(--muted);
+  }
+  .bug-template-header span { color: var(--accent); }
+  .bug-template-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; }
+  .bt-row { display: flex; gap: 1rem; align-items: flex-start; }
+  .bt-label {
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+    width: 120px; flex-shrink: 0; padding-top: 2px;
+  }
+  .bt-value { font-size: 12px; color: var(--text); line-height: 1.55; flex: 1; }
+  .bt-value.critical { color: var(--red); font-weight: 700; }
+  .bt-value.high { color: var(--accent3); }
+  .bt-value.medium { color: #ffcc00; }
+
+  /* CALLOUT HIGHLIGHT */
+  .callout {
+    padding: 1.6rem 2rem;
+    border: 1px solid rgba(87,200,255,0.2);
+    border-left: 3px solid var(--accent2);
+    background: rgba(87,200,255,0.04);
+    border-radius: 0 4px 4px 0;
+    margin-top: 2rem;
+    margin-bottom: 2rem;
+  }
+  .callout p { font-size: 14px; color: var(--muted); line-height: 1.7; }
+  .callout strong { color: var(--text); }
+
+  /* DIVIDER ORNAMENTAL */
+  .divider {
+    height: 1px; background: var(--border);
+    position: relative; overflow: visible;
+    margin: 0;
+  }
+  .divider::after {
+    content: '◆'; position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%,-50%);
+    background: var(--bg2); padding: 0 1rem;
+    color: var(--border2); font-size: 10px;
+  }
+
+  /* PROJECT CONTEXT BLOCK */
+  .proj-context {
+    margin-top: 1.2rem;
+    padding: 1rem 1.2rem;
+    background: rgba(0,0,0,0.3);
+    border-left: 2px solid var(--border2);
+    border-radius: 0 2px 2px 0;
+    font-size: 12px; color: var(--muted); line-height: 1.65;
+    font-family: var(--font-mono);
+  }
+  .proj-context span { color: var(--accent2); }
+
+  /* ===== QA LAB ===== */
+  #qalab { padding: 8rem 3rem; background: var(--bg); }
+  .lab-intro { max-width: 680px; margin-bottom: 4rem; }
+  .lab-shell { border: 1px solid var(--border2); border-radius: 6px; overflow: hidden; background: #f5f4f0; color: #1a1a1a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; position: relative; min-height: 560px; }
+  .lab-topbar { background: #2a2a2a; padding: 0.7rem 1.5rem; display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .lab-dots { display: flex; gap: 6px; }
+  .lab-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .lab-dot.r { background: #ff5f57; }
+  .lab-dot.y { background: #febc2e; }
+  .lab-dot.g { background: #28c840; }
+  .lab-url { font-family: var(--font-mono); font-size: 11px; color: #888; background: #1a1a1a; padding: 4px 12px; border-radius: 4px; flex: 1; max-width: 340px; }
+  .lab-url span { color: var(--accent); }
+  .lab-screen { display: none; }
+  .lab-screen.active { display: block; }
+  .login-screen { display: flex; align-items: center; justify-content: center; min-height: 520px; background: #f5f4f0; padding: 2rem; }
+  .login-box { background: #fff; border-radius: 8px; padding: 2.5rem; width: 100%; max-width: 380px; box-shadow: 0 4px 24px rgba(0,0,0,0.08); border: 1px solid #e8e8e8; }
+  .login-logo { font-size: 1.8rem; font-weight: 700; color: #c73030; text-align: center; margin-bottom: 0.3rem; letter-spacing: -0.03em; }
+  .login-sub { font-size: 12px; color: #999; text-align: center; margin-bottom: 1.8rem; font-family: var(--font-mono); }
+  .login-field { margin-bottom: 1rem; }
+  .login-field label { display: block; font-size: 12px; color: #555; margin-bottom: 4px; font-weight: 600; letter-spacing: 0.03em; }
+  .login-field input { width: 100%; padding: 10px 12px; border: 1.5px solid #ddd; border-radius: 4px; font-size: 14px; color: #1a1a1a; background: #fafafa; outline: none; transition: border-color 0.2s; font-family: inherit; cursor: none; }
+  .login-field input:focus { border-color: #c73030; background: #fff; }
+  .login-btn { width: 100%; padding: 12px; background: #c73030; color: #fff; border: none; border-radius: 4px; font-size: 14px; font-weight: 700; letter-spacing: 0.05em; cursor: none; transition: background 0.2s; margin-top: 0.5rem; }
+  .login-btn:hover { background: #a82525; }
+  .login-error { background: #fff0f0; border: 1px solid #ffcdd2; border-radius: 4px; padding: 10px 12px; font-size: 12px; color: #c73030; margin-top: 1rem; display: none; line-height: 1.5; }
+  .login-error.show { display: block; }
+  .login-hint { background: #f9f9f0; border: 1px solid #e8e6c8; border-radius: 4px; padding: 10px 12px; font-size: 11px; color: #888; margin-top: 1rem; font-family: var(--font-mono); line-height: 1.7; }
+  .store-screen { padding: 0; background: #f5f4f0; min-height: 520px; }
+  .store-header { background: #c73030; color: #fff; padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; }
+  .store-brand { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; }
+  .store-nav { display: flex; gap: 1rem; align-items: center; }
+  .store-nav button { background: none; border: none; color: rgba(255,255,255,0.85); font-size: 13px; cursor: none; padding: 4px 8px; border-radius: 3px; transition: background 0.15s; font-family: inherit; }
+  .store-nav button:hover { background: rgba(255,255,255,0.15); }
+  .cart-btn { position: relative; }
+  .cart-badge { position: absolute; top: -4px; right: -4px; background: var(--accent); color: #0a0a0f; font-size: 9px; font-weight: 700; border-radius: 50%; width: 16px; height: 16px; display: none; align-items: center; justify-content: center; }
+  .cart-badge.show { display: flex; }
+  .store-toolbar { padding: 1rem 1.5rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e0e0e0; background: #fff; }
+  .store-title { font-size: 13px; font-weight: 600; color: #555; }
+  .store-sort select { font-size: 12px; border: 1px solid #ddd; border-radius: 3px; padding: 4px 8px; background: #fff; cursor: none; font-family: inherit; outline: none; }
+  .products-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #e0e0e0; padding: 1px; }
+  .product-card { background: #fff; padding: 1.2rem; display: flex; flex-direction: column; }
+  .product-img-placeholder { width: 100%; aspect-ratio: 1; background: #f5f5f5; border-radius: 4px; margin-bottom: 0.8rem; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; }
+  .product-name { font-size: 13px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; line-height: 1.3; }
+  .product-desc { font-size: 11px; color: #888; line-height: 1.5; margin-bottom: 0.8rem; flex: 1; }
+  .product-footer { display: flex; justify-content: space-between; align-items: center; margin-top: auto; }
+  .product-price { font-size: 15px; font-weight: 700; color: #1a1a1a; }
+  .add-btn { background: #c73030; color: #fff; border: none; border-radius: 3px; padding: 6px 12px; font-size: 11px; font-weight: 700; cursor: none; transition: all 0.15s; letter-spacing: 0.04em; font-family: inherit; }
+  .add-btn:hover { background: #a82525; }
+  .add-btn.added { background: #2a2a2a; }
+  .cart-screen { padding: 1.5rem; background: #f5f4f0; min-height: 520px; }
+  .cart-header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+  .cart-header-row h2 { font-size: 1.1rem; font-weight: 700; }
+  .cart-back { font-size: 12px; color: #c73030; background: none; border: none; cursor: none; font-family: inherit; text-decoration: underline; }
+  .cart-items { background: #fff; border-radius: 6px; border: 1px solid #e8e8e8; overflow: hidden; margin-bottom: 1rem; }
+  .cart-item { padding: 1rem 1.2rem; border-bottom: 1px solid #f0f0f0; display: flex; gap: 1rem; align-items: flex-start; }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item-info { flex: 1; }
+  .cart-item-name { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .cart-item-desc { font-size: 11px; color: #888; }
+  .cart-item-price { font-size: 14px; font-weight: 700; white-space: nowrap; }
+  .cart-item-qty { font-family: var(--font-mono); font-size: 11px; color: #888; margin-top: 4px; }
+  .cart-empty { text-align: center; padding: 3rem 1.5rem; color: #888; font-size: 14px; }
+  .checkout-btn { width: 100%; padding: 14px; background: #c73030; color: #fff; border: none; border-radius: 4px; font-size: 14px; font-weight: 700; cursor: none; transition: background 0.2s; font-family: inherit; }
+  .checkout-btn:hover { background: #a82525; }
+  .checkout-screen { padding: 1.5rem; background: #f5f4f0; min-height: 520px; }
+  .checkout-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 1.5rem; }
+  .checkout-form { background: #fff; border-radius: 6px; border: 1px solid #e8e8e8; padding: 1.5rem; }
+  .checkout-field { margin-bottom: 1rem; }
+  .checkout-field label { display: block; font-size: 12px; color: #555; margin-bottom: 4px; font-weight: 600; }
+  .checkout-field input { width: 100%; padding: 10px 12px; border: 1.5px solid #ddd; border-radius: 4px; font-size: 14px; outline: none; transition: border-color 0.2s; font-family: inherit; cursor: none; }
+  .checkout-field input:focus { border-color: #c73030; }
+  .checkout-error { background: #fff0f0; border: 1px solid #ffcdd2; border-radius: 4px; padding: 10px 12px; font-size: 12px; color: #c73030; margin-top: 1rem; display: none; line-height: 1.5; }
+  .checkout-error.show { display: block; }
+  .checkout-actions { display: flex; gap: 1rem; margin-top: 1.5rem; }
+  .checkout-cancel { flex: 1; padding: 12px; background: transparent; border: 1.5px solid #ddd; border-radius: 4px; font-size: 13px; cursor: none; font-family: inherit; }
+  .checkout-continue { flex: 2; padding: 12px; background: #c73030; color: #fff; border: none; border-radius: 4px; font-size: 13px; font-weight: 700; cursor: none; font-family: inherit; }
+  .checkout-continue:hover { background: #a82525; }
+  .confirm-screen { display: flex; align-items: center; justify-content: center; min-height: 520px; background: #f5f4f0; }
+  .confirm-box { text-align: center; padding: 3rem; }
+  .confirm-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .confirm-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem; }
+  .confirm-sub { font-size: 13px; color: #888; margin-bottom: 2rem; }
+  .confirm-back { background: #c73030; color: #fff; border: none; border-radius: 4px; padding: 12px 24px; font-size: 13px; font-weight: 700; cursor: none; font-family: inherit; }
+  .lab-layout { display: grid; grid-template-columns: 1fr 380px; gap: 2rem; align-items: start; }
+  .lab-sidebar {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    position: sticky;
+    top: 80px;
+    max-height: calc(100vh - 100px);
+    display: flex;
+    flex-direction: column;
+  }
+  .sidebar-header { background: var(--bg3); padding: 1rem 1.2rem; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 11px; color: var(--accent2); letter-spacing: 0.15em; text-transform: uppercase; flex-shrink: 0; }
+  .test-cases { padding: 0; max-height: 240px; overflow-y: auto; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+  .test-case { padding: 0.9rem 1.2rem; border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s; position: relative; }
+  .test-case:last-child { border-bottom: none; }
+  .test-case:hover { background: rgba(255,255,255,0.03); }
+  .test-case.active { background: rgba(200,255,87,0.05); border-left: 2px solid var(--accent); }
+  .tc-id { font-family: var(--font-mono); font-size: 9px; color: var(--muted); letter-spacing: 0.1em; margin-bottom: 3px; }
+  .tc-name { font-size: 12px; color: var(--text); line-height: 1.4; margin-bottom: 4px; }
+  .tc-status { display: inline-flex; align-items: center; gap: 4px; font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.08em; padding: 2px 7px; border-radius: 2px; text-transform: uppercase; }
+  .tc-status.pending { background: rgba(255,255,255,0.05); color: var(--muted); }
+  .tc-status.pass { background: rgba(87,255,184,0.1); color: var(--green); }
+  .tc-status.fail { background: rgba(255,77,77,0.1); color: var(--red); }
+  .tc-status.bug { background: rgba(255,124,87,0.1); color: var(--accent3); }
+  .lab-instruction { flex: 1; overflow-y: auto; background: var(--bg2); border: none; display: flex; flex-direction: column; }
+  .instruction-header { padding: 0.9rem 1.2rem; background: var(--bg3); border-bottom: 1px solid var(--border); border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+  .instruction-title { font-family: var(--font-mono); font-size: 11px; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; }
+  .instruction-badge { font-family: var(--font-mono); font-size: 9px; padding: 2px 8px; border-radius: 2px; }
+  .instruction-body { padding: 1.2rem; flex: 1; }
+  .instruction-desc { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 1rem; }
+  .instruction-steps { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+  .instruction-steps li { font-size: 12px; color: var(--muted); display: flex; gap: 8px; line-height: 1.5; }
+  .step-num { font-family: var(--font-mono); font-size: 10px; color: var(--accent2); min-width: 18px; }
+  .expected-result { margin-top: 0.8rem; padding: 0.8rem 1rem; background: rgba(87,255,184,0.05); border-left: 2px solid var(--green); border-radius: 0 2px 2px 0; font-size: 11px; color: var(--muted); font-family: var(--font-mono); line-height: 1.6; }
+  .expected-result span { color: var(--green); }
+  .bug-result { margin-top: 0.8rem; padding: 0.8rem 1rem; background: rgba(255,77,77,0.05); border-left: 2px solid var(--red); border-radius: 0 2px 2px 0; font-size: 11px; color: var(--muted); font-family: var(--font-mono); line-height: 1.6; }
+  .bug-result span { color: var(--accent3); }
+  .result-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+  .btn-pass { background: rgba(87,255,184,0.1); color: var(--green); border: 1px solid rgba(87,255,184,0.25); font-family: var(--font-mono); font-size: 11px; padding: 6px 14px; border-radius: 2px; cursor: none; transition: all 0.15s; letter-spacing: 0.08em; }
+  .btn-pass:hover { background: rgba(87,255,184,0.2); }
+  .btn-fail { background: rgba(255,77,77,0.1); color: var(--red); border: 1px solid rgba(255,77,77,0.25); font-family: var(--font-mono); font-size: 11px; padding: 6px 14px; border-radius: 2px; cursor: none; transition: all 0.15s; letter-spacing: 0.08em; }
+  .btn-fail:hover { background: rgba(255,77,77,0.2); }
+  .btn-bug { background: rgba(255,124,87,0.1); color: var(--accent3); border: 1px solid rgba(255,124,87,0.25); font-family: var(--font-mono); font-size: 11px; padding: 6px 14px; border-radius: 2px; cursor: none; transition: all 0.15s; letter-spacing: 0.08em; }
+  .btn-bug:hover { background: rgba(255,124,87,0.2); }
+  .lab-progress { margin-top: 2rem; }
+  .progress-label { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-bottom: 0.5rem; display: flex; justify-content: space-between; }
+  .progress-track { height: 3px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.5s ease; }
+  .lab-reset { font-family: var(--font-mono); font-size: 10px; color: var(--muted); background: none; border: 1px solid var(--border); padding: 5px 12px; border-radius: 2px; cursor: none; transition: all 0.15s; letter-spacing: 0.08em; text-transform: uppercase; margin-top: 1rem; }
+  .lab-reset:hover { color: var(--text); border-color: var(--border2); }
+  /* feedback inline do lab */
+  .lab-feedback { margin-top: 0.8rem; padding: 0.8rem 1rem; border-radius: 2px; font-size: 12px; line-height: 1.6; display: none; animation: bugIn 0.25s ease-out; }
+  .lab-feedback.show { display: block; }
+  .lab-feedback.pass { background: rgba(87,255,184,0.08); border-left: 2px solid var(--green); color: var(--green); }
+  .lab-feedback.fail { background: rgba(255,77,77,0.08); border-left: 2px solid var(--red); color: var(--text); }
+  .lab-feedback.bug { background: rgba(255,124,87,0.08); border-left: 2px solid var(--accent3); color: var(--text); }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    #hero { padding: 0 1.5rem 3rem; }
+    .stats-bar { grid-template-columns: repeat(2,1fr); }
+    #game { padding: 4rem 1.5rem; }
+    #game-arena { grid-template-columns: 1fr; }
+    #methodology { padding: 4rem 1.5rem; }
+    .method-grid { grid-template-columns: 1fr; }
+    #conceitos { padding: 4rem 1.5rem; }
+    .conceitos-grid { grid-template-columns: 1fr; }
+    #contextos { padding: 4rem 1.5rem; }
+    .projects-grid { grid-template-columns: 1fr; }
+    .project-card.full { grid-column: span 1; }
+    #qalab { padding: 4rem 1.5rem; }
+    .lab-layout { grid-template-columns: 1fr; }
+    .lab-sidebar { position: static; max-height: 600px; }
+    .products-grid { grid-template-columns: repeat(2,1fr); }
+    #knowledge { padding: 4rem 1.5rem; }
+    .knowledge-grid { grid-template-columns: 1fr; }
+    #about { padding: 4rem 1.5rem; }
+    .about-grid { grid-template-columns: 1fr; gap: 3rem; }
+    footer { padding: 1.5rem; flex-direction: column; gap: 0.5rem; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <span class="nav-logo">// QA com Visão de Produto</span>
+  <div class="nav-links">
+    <a href="#game">Simulação</a>
+    <a href="#methodology">Metodologia</a>
+    <a href="#conceitos">Conceitos</a>
+    <a href="#qalab">Lab Interativo</a>
+    <a href="#contextos">Contextos Reais</a>
+    <a href="#knowledge">Guia Prático</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-scan"></div>
+  <span class="hero-tag">Guia Prático de QA com Visão de Produto</span>
+  <h1 class="hero-title reveal">
+    Qualidade não é<br>
+    uma fase do processo.<br>
+    É <em>estratégia.</em>
+  </h1>
+  <p class="hero-sub reveal">
+    QA que começa na definição do que será construído, não só na validação do que já foi entregue. Que conecta falhas a impacto real de negócio. Que protege o usuário e a receita ao mesmo tempo. Este guia mostra como.
+  </p>
+  <div class="hero-ctas reveal">
+    <a href="#game" class="btn-primary">Simular um erro ao vivo</a>
+    <a href="#methodology" class="btn-ghost">Ver a metodologia</a>
+  </div>
+  <div class="hero-scroll">
+    <div class="hero-scroll-line"></div>
+    <span>Explorar</span>
+  </div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar reveal">
+  <div class="stat-item">
+    <div class="stat-num-wrap">
+      <span class="stat-num" data-count="6">0</span>
+    </div>
+    <span class="stat-label">Etapas do ciclo de qualidade, do refinamento à publicação</span>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num-wrap">
+      <span class="stat-num" data-count="100">0</span>
+      <span class="stat-suffix">%</span>
+    </div>
+    <span class="stat-label">dos bugs têm impacto mensurável na experiência do usuário</span>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num-wrap">
+      <span class="stat-num">∞</span>
+    </div>
+    <span class="stat-label">Edge cases possíveis em qualquer funcionalidade</span>
+  </div>
+  <div class="stat-item">
+    <div class="stat-num-wrap">
+      <span class="stat-num" data-count="0">0</span>
+    </div>
+    <span class="stat-label">Bugs críticos aceitáveis chegando ao usuário final</span>
+  </div>
+</div>
+
+<!-- GAME / INTERACTIVE -->
+<section id="game">
+  <div class="section-eyebrow reveal">Simulação Interativa</div>
+  <h2 class="section-title reveal">Você é o <em style="font-style:italic;color:var(--accent)">QA.</em><br>Encontre os erros.</h2>
+  <p class="section-sub reveal">
+    Um produto em produção. Usuários navegando agora. Problemas aparecendo em tempo real. Cada falha tem um nível de gravidade, um impacto e um custo para o negócio. Clique nos problemas para identificá-los e veja o que acontece com os números do produto quando passam despercebidos.
+  </p>
+  <div id="game-arena" class="reveal">
+    <div class="arena-left">
+      <div id="bug-canvas-wrap">
+        <div class="game-ui-bar">
+          <span>PRODUTO v2.3.1 · EM PRODUÇÃO</span>
+          <span class="score">Erros identificados: <b id="score">0</b></span>
+          <span class="lives">● ● ●</span>
+        </div>
+        <canvas id="bug-canvas"></canvas>
+      </div>
+      <div style="margin-top:1rem;" class="game-controls">
+        <button class="btn-sm active" id="btn-play" onclick="gameToggle()">Pausar</button>
+        <button class="btn-sm" onclick="gameReset()">Reiniciar</button>
+        <button class="btn-sm" id="btn-speed" onclick="toggleSpeed()">Velocidade: Normal</button>
+      </div>
+      <div class="impact-meter" style="margin-top:1.2rem;">
+        <div class="impact-title">Impacto em tempo real: o que um erro não reportado custa</div>
+        <div class="impact-bar">
+          <span class="impact-bar-label">Conversão</span>
+          <div class="impact-bar-track"><div class="impact-bar-fill" id="conv-bar" style="width:82%;background:var(--green)"></div></div>
+          <span class="impact-bar-val" id="conv-val">82%</span>
+        </div>
+        <div class="impact-bar">
+          <span class="impact-bar-label">Retenção</span>
+          <div class="impact-bar-track"><div class="impact-bar-fill" id="ret-bar" style="width:71%;background:var(--accent)"></div></div>
+          <span class="impact-bar-val" id="ret-val">71%</span>
+        </div>
+        <div class="impact-bar">
+          <span class="impact-bar-label">NPS</span>
+          <div class="impact-bar-track"><div class="impact-bar-fill" id="nps-bar" style="width:65%;background:var(--accent2)"></div></div>
+          <span class="impact-bar-val" id="nps-val">65</span>
+        </div>
+        <div class="impact-bar">
+          <span class="impact-bar-label">Receita/dia</span>
+          <div class="impact-bar-track"><div class="impact-bar-fill" id="rev-bar" style="width:90%;background:var(--accent3)"></div></div>
+          <span class="impact-bar-val" id="rev-val">R$12k</span>
+        </div>
+      </div>
+    </div>
+    <div class="arena-right">
+      <div class="bug-log-title">// Registro de Erros em Tempo Real</div>
+      <div id="bug-log">
+        <div style="font-size:12px;color:var(--muted);padding:1rem 0;">Iniciando monitoramento do produto...<br>Aguardando eventos. Clique nos problemas para identificá-los.</div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:1.2rem;margin-top:0.5rem;">
+        <div class="terminal">
+          <div class="terminal-line"><span class="terminal-prompt">$</span><span class="terminal-cmd">qa-cli watch --env=production</span></div>
+          <div class="terminal-line terminal-out" id="term-out">Conectando ao ambiente...</div>
+          <div class="terminal-line terminal-success" id="term-status">Monitoramento ativo<span class="cursor-blink">_</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="game-insight reveal">
+    <div class="game-insight-label">O que a simulação mostra</div>
+    <p>Cada erro não identificado vai degradando os números do produto em silêncio. Um problema <strong>crítico</strong> não reportado pode custar 24% da taxa de conversão em menos de uma hora. E identificar é só o começo: <strong>documentar com clareza, classificar a gravidade correta e medir o impacto real</strong> é o que faz QA ser parte ativa do ciclo de produto.</p>
+  </div>
+
+  <!-- QA Flow -->
+  <div style="margin-top:4rem;" class="reveal">
+    <div class="section-eyebrow">Como funciona o ciclo de qualidade</div>
+    <div class="qa-flow">
+      <div class="qa-flow-step highlight">
+        <div class="qa-step-icon">🔍</div>
+        <div class="qa-step-name">Definição</div>
+        <div class="qa-step-sub">O que precisa ser entregue</div>
+      </div>
+      <div class="qa-flow-step">
+        <div class="qa-step-icon">📋</div>
+        <div class="qa-step-name">Planejamento</div>
+        <div class="qa-step-sub">Roteiro de validação</div>
+      </div>
+      <div class="qa-flow-step">
+        <div class="qa-step-icon">▶</div>
+        <div class="qa-step-name">Execução</div>
+        <div class="qa-step-sub">Execução real</div>
+      </div>
+      <div class="qa-flow-step highlight">
+        <div class="qa-step-icon">🐛</div>
+        <div class="qa-step-name">Registro</div>
+        <div class="qa-step-sub">Gravidade + impacto</div>
+      </div>
+      <div class="qa-flow-step">
+        <div class="qa-step-icon">🔄</div>
+        <div class="qa-step-name">Regressão</div>
+        <div class="qa-step-sub">Sem novos problemas</div>
+      </div>
+      <div class="qa-flow-step highlight">
+        <div class="qa-step-icon">🚀</div>
+        <div class="qa-step-name">Publicação</div>
+        <div class="qa-step-sub">Com confiança</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- METHODOLOGY -->
+<section id="methodology">
+  <div class="section-eyebrow reveal">Metodologia</div>
+  <h2 class="section-title reveal">Como QA funciona<br>na prática</h2>
+  <p class="section-sub reveal">Cada etapa abaixo representa uma decisão de qualidade. Não uma tarefa de lista, mas uma escolha consciente sobre o que proteger, quando agir e como comunicar o que foi encontrado.</p>
+  <div class="method-grid">
+    <div class="method-card reveal">
+      <div class="method-num">01 /</div>
+      <div class="method-icon">🎯</div>
+      <div class="method-name">O que significa "pronto"</div>
+      <div class="method-desc">Antes de qualquer teste, é preciso entender o que "funcionando corretamente" significa para quem vai usar o produto. A qualidade começa enquanto a funcionalidade ainda está sendo desenhada, antes de qualquer linha de código ser escrita. Sem essa definição clara, cada pessoa do time interpreta o resultado à sua maneira. Os critérios de aceite existem exatamente para evitar isso: eles deixam em preto e branco o que precisa estar funcionando para a entrega ser considerada concluída.</div>
+      <div class="method-tags">
+        <span class="tag">Critérios de aceite</span><span class="tag">Dado/Quando/Então</span><span class="tag">História de usuário</span>
+      </div>
+    </div>
+    <div class="method-card reveal">
+      <div class="method-num">02 /</div>
+      <div class="method-icon">🧪</div>
+      <div class="method-name">Testes com foco no que importa</div>
+      <div class="method-desc">Não existe tempo para testar tudo com a mesma profundidade. Por isso, a escolha de onde focar é tão importante quanto a execução. Os fluxos que mais impactam o usuário quando quebram merecem atenção total. Os de menor risco, atenção proporcional.</div>
+      <div class="method-tags">
+        <span class="tag">Teste funcional</span><span class="tag">Verificação de regressão</span><span class="tag">Teste exploratório</span>
+      </div>
+    </div>
+    <div class="method-card reveal">
+      <div class="method-num">03 /</div>
+      <div class="method-icon">🔬</div>
+      <div class="method-name">Erro como informação</div>
+      <div class="method-desc">Todo erro registrado deve conter: como reproduzir o problema, qual o impacto para o usuário, qual a gravidade e o que isso significa para o negócio. Um registro bem feito é metade da solução entregue ao time de desenvolvimento.</div>
+      <div class="method-tags">
+        <span class="tag">Reprodução</span><span class="tag">Evidência</span><span class="tag">Impacto</span>
+      </div>
+    </div>
+    <div class="method-card reveal">
+      <div class="method-num">04 /</div>
+      <div class="method-icon">📊</div>
+      <div class="method-name">Custo real de cada falha</div>
+      <div class="method-desc">Toda falha tem um custo além do técnico: usuários que abandonam o fluxo, conversões que não acontecem, experiências que ficam presas. Quando QA conecta o problema ao que o usuário de fato sente, fica mais fácil para o time entender o que priorizar e por quê.</div>
+      <div class="method-tags">
+        <span class="tag">Impacto no negócio</span><span class="tag">Priorização</span><span class="tag">Indicadores</span>
+      </div>
+    </div>
+    <div class="method-card reveal">
+      <div class="method-num">05 /</div>
+      <div class="method-icon">🤝</div>
+      <div class="method-name">Qualidade desde o início</div>
+      <div class="method-desc">Quando QA participa do refinamento da funcionalidade, antes de qualquer código ser escrito, os problemas ainda são apenas hipóteses. E hipóteses são baratas de ajustar. Depois que o código está pronto, corrigir o mesmo problema pode custar muito mais tempo e esforço. Entrar cedo no processo não é burocracia: é a forma mais eficiente de evitar retrabalho para todo o time.</div>
+      <div class="method-tags">
+        <span class="tag">Qualidade antecipada</span><span class="tag">Definição de produto</span><span class="tag">Os 3 Perfis</span>
+      </div>
+    </div>
+    <div class="method-card reveal">
+      <div class="method-num">06 /</div>
+      <div class="method-icon">🔁</div>
+      <div class="method-name">Aprender com cada ciclo</div>
+      <div class="method-desc">Acompanhar os indicadores de qualidade e revisar os erros encontrados ao longo dos ciclos ajuda a identificar padrões: o mesmo tipo de problema aparecendo de formas diferentes. Reconhecer esses padrões é o que permite agir antes que o próximo ciclo repita os mesmos erros.</div>
+      <div class="method-tags">
+        <span class="tag">Retrospectiva</span><span class="tag">Padrões de falha</span><span class="tag">Indicadores</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONCEITOS FUNDAMENTAIS -->
+<section id="conceitos">
+  <div class="section-eyebrow reveal">Conceitos Fundamentais</div>
+  <h2 class="section-title reveal">O vocabulário de<br>quem pensa em qualidade</h2>
+  <p class="section-sub reveal">Cada conceito aqui ajuda a entender como as decisões tomadas no desenvolvimento chegam até a experiência do usuário e o que fazer com essa informação no trabalho cotidiano.</p>
+
+  <div class="conceitos-grid">
+    <div class="conceito-card reveal">
+      <div class="conceito-accent verde">Conceito central</div>
+      <div class="conceito-title">Gravidade versus Urgência</div>
+      <p class="conceito-body">São duas dimensões diferentes e confundi-las é um dos erros mais comuns em times de produto. <strong style="color:var(--text)">Gravidade</strong> mede o impacto técnico do problema. <strong style="color:var(--text)">Urgência</strong> mede o quanto ele precisa ser corrigido agora, considerando o contexto do negócio.</p>
+      <p class="conceito-body">Um erro gravíssimo em uma funcionalidade usada por 0,1% dos usuários pode ser menos urgente do que um erro moderado no fluxo de pagamento com milhares de acessos diários.</p>
+      <div class="conceito-example">
+        <span>Gravidade CRÍTICA, urgência ALTA:</span><br>
+        Botão de pagamento não funciona no checkout principal<br>
+        <span>Gravidade CRÍTICA, urgência MÉDIA:</span><br>
+        Tela travando em funcionalidade experimental em teste fechado
+      </div>
+    </div>
+
+    <div class="conceito-card reveal">
+      <div class="conceito-accent azul">Técnica essencial</div>
+      <div class="conceito-title">Teste Exploratório</div>
+      <p class="conceito-body">Não é teste sem planejamento. É um teste guiado pelo conhecimento do produto, pela intuição de uso e por hipóteses sobre comportamentos inesperados. O objetivo é encontrar o que os roteiros formais de teste não encontraram.</p>
+      <p class="conceito-body">Esse tipo de teste exige que quem valida pense como usuário, como desenvolvedor e como alguém tentando quebrar o sistema ao mesmo tempo. É uma habilidade que se desenvolve com experiência e profundidade no produto.</p>
+      <div class="conceito-example">
+        <span>Pergunta guia:</span><br>
+        "O que acontece se o usuário fizer algo que nenhum requisito levou em conta?"
+      </div>
+    </div>
+
+    <div class="conceito-card reveal">
+      <div class="conceito-accent laranja">Prática de time</div>
+      <div class="conceito-title">Os 3 Perfis</div>
+      <p class="conceito-body">Uma prática de refinamento em que Produto, Desenvolvimento e Qualidade revisam juntos uma funcionalidade antes de qualquer código ser escrito. Cada perspectiva enxerga o problema de um ângulo diferente.</p>
+      <p class="conceito-body">Produto define o objetivo. Desenvolvimento aponta as restrições técnicas. Qualidade levanta as situações-limite e os cenários de falha. O resultado é uma definição muito mais sólida e muito menos retrabalho depois.</p>
+      <div class="conceito-example">
+        <span>Pergunta do QA nos 3 Perfis:</span><br>
+        "O que acontece se o usuário já existir? E se o campo vier vazio? E se a conexão cair no meio?"
+      </div>
+    </div>
+
+    <div class="conceito-card reveal">
+      <div class="conceito-accent amarelo">Estrutura de qualidade</div>
+      <div class="conceito-title">Antecipação da Qualidade</div>
+      <p class="conceito-body">A ideia é simples e poderosa: trazer a qualidade para o início do ciclo. Quanto mais cedo um problema é identificado, menor o custo de corrigi-lo.</p>
+      <p class="conceito-body">Um erro encontrado em produção pode custar até 100 vezes mais para corrigir do que o mesmo problema identificado durante a definição da funcionalidade. Antecipar qualidade não é só uma prática técnica: é uma decisão financeira.</p>
+      <div class="conceito-example">
+        <span>Custo comparativo de correção (referência IBM):</span><br>
+        Na definição: R$1 / No design: R$6 / No código: R$15<br>
+        Nos testes: R$40 / Em produção: R$100+
+      </div>
+    </div>
+  </div>
+
+  <!-- Template de bug report -->
+  <div style="margin-top:5rem;" class="reveal">
+    <div class="section-eyebrow">Como registrar um problema de forma eficaz</div>
+    <h3 style="font-family:var(--font-display);font-size:2rem;margin-bottom:1rem;line-height:1.1;">Como documentar um bug<br>que o time leva a sério</h3>
+    <p style="font-size:14px;color:var(--muted);line-height:1.75;max-width:560px;margin-bottom:2rem;">Um registro de erro mal feito cria atrito: a pessoa de desenvolvimento não consegue reproduzir, pede mais informações, o ciclo se arrasta. Um registro bem feito entra direto para a fila de prioridades com o contexto necessário para agir.</p>
+
+    <div class="bug-template-wrap">
+      <div class="bug-template-header">
+        <span>BUG-042</span> &nbsp;·&nbsp; Aberto pela equipe de Qualidade &nbsp;·&nbsp; 14/05/2025 11:32 &nbsp;·&nbsp; <span style="color:var(--red);">CRÍTICO</span>
+      </div>
+      <div class="bug-template-body">
+        <div class="bt-row">
+          <div class="bt-label">Título</div>
+          <div class="bt-value"><strong>Botão "Confirmar Pedido" não responde ao toque em dispositivos iOS 16 com Safari</strong></div>
+        </div>
+        <div class="bt-row">
+          <div class="bt-label">Severidade</div>
+          <div class="bt-value critical">CRÍTICA · bloqueia conclusão de compra</div>
+        </div>
+        <div class="bt-row">
+          <div class="bt-label">Descrição</div>
+          <div class="bt-value">Ao acessar a etapa final de compra via Safari no iOS 16, o botão de confirmação não responde ao toque. O usuário permanece na mesma tela sem nenhum retorno visual ou sonoro, sem mensagem de erro. O pedido não é registrado no sistema.</div>
+        </div>
+        <div class="bt-row">
+          <div class="bt-label">Reprodução</div>
+          <div class="bt-value">1. Acessar a etapa de pagamento via Safari, iOS 16<br>2. Adicionar um produto ao carrinho<br>3. Preencher os dados de pagamento<br>4. Tocar em "Confirmar Pedido"<br>5. Resultado: nenhuma ação é executada</div>
+        </div>
+        <div class="bt-row">
+          <div class="bt-label">Esperado</div>
+          <div class="bt-value">O pedido é confirmado e o usuário é redirecionado para a página de confirmação com o número do pedido</div>
+        </div>
+        <div class="bt-label" style="margin-bottom:0.3rem;">Ambiente</div>
+        <div class="bt-value" style="margin-bottom:0.5rem;padding-left:0;">iOS 16.4 / iPhone 12 / Safari 16 / App v2.3.1</div>
+        <div class="bt-row">
+          <div class="bt-label">Impacto</div>
+          <div class="bt-value"><span style="color:var(--red);">Usuários não conseguem finalizar compras no principal navegador mobile da base iOS. Perda direta de receita estimada em R$4.200/hora com base no volume de acessos via Safari (dados de análise em 13/05).</span></div>
+        </div>
+        <div class="bt-row">
+          <div class="bt-label">Evidências</div>
+          <div class="bt-value">Gravação de tela, registros do console de desenvolvimento (erro: "Cannot read property 'submit' of null"), captura da análise de dados mostrando 0 conversões via Safari nas últimas 6 horas</div>
+        </div>
+        <div class="bt-row">
+          <div class="bt-label">Critério de aceite</div>
+          <div class="bt-value">Botão funciona corretamente em Safari iOS 14, 15 e 16 sem erros no console. Pedido é registrado no sistema. Verificação de que nada mais quebrou executada em Chrome e Firefox mobile.</div>
+        </div>
+      </div>
+    </div>
+    <div class="callout">
+      <p>O que diferencia este registro: ele conecta o problema técnico ao <strong>custo real em receita</strong>, inclui evidências verificáveis e define com precisão como o comportamento correto deve ser depois da correção. A pessoa de desenvolvimento sabe exatamente o que corrigir. A pessoa de produto sabe exatamente por que priorizar agora.</p>
+    </div>
+  </div>
+</section>
+
+<!-- CONTEXTOS REAIS -->
+<section id="contextos">
+  <div class="section-eyebrow reveal">Contextos Reais</div>
+  <h2 class="section-title reveal">QA aplicado em<br>cenários de alto impacto</h2>
+  <p class="section-sub reveal">Qualidade não é conceito abstrato. São decisões aplicadas em ambientes reais, com restrições reais e usuários reais dependendo do resultado. Os três contextos abaixo mostram como os princípios desta metodologia foram colocados em prática.</p>
+  <div class="projects-grid">
+
+    <!-- PROJETO 1 -->
+    <div class="project-card reveal">
+      <span class="proj-badge onu">Escopo Internacional</span>
+      <div class="project-name">QA em processos<br>de alto risco global</div>
+      <div class="project-desc">
+        Em um ambiente de atuação internacional, os dados gerados pelo sistema servem de base para decisões que afetam pessoas reais em grande escala. Por isso, a abordagem de qualidade precisou ir muito além de verificar se o sistema funciona: foi necessário garantir que cada etapa de coleta, processamento e exibição de informação gerasse dados rastreáveis, consistentes e sem margem para interpretações diferentes.
+      </div>
+      <div class="proj-context">
+        <span>Desafio central:</span><br>
+        Um dado incorreto nesse contexto não gera apenas um chamado de suporte. Ele gera uma decisão tomada com informação errada, em larga escala.
+      </div>
+      <div class="proj-detail-lines" style="margin-top:1.5rem;">
+        <div class="proj-detail-line">
+          <span class="pdl-status" style="color:var(--green);">APLICADO</span>
+          <span class="pdl-text">Critérios de aceite definidos antes de qualquer execução, com rastreabilidade completa entre o que foi exigido e a evidência de que foi validado</span>
+        </div>
+        <div class="proj-detail-line">
+          <span class="pdl-status" style="color:var(--green);">APLICADO</span>
+          <span class="pdl-text">Testes exploratórios guiados por cenários de uso extremo: dados incompletos, entradas fora do padrão e comportamento do sistema com múltiplos tipos de perfil ao mesmo tempo</span>
+        </div>
+        <div class="proj-detail-line">
+          <span class="pdl-status" style="color:var(--green);">APLICADO</span>
+          <span class="pdl-text">Registro de falhas com nível de gravidade e impacto documentados em linguagem clara, compreensível também por quem não tem formação técnica</span>
+        </div>
+      </div>
+      <div class="project-kpis" style="margin-top:2rem;">
+        <div class="kpi"><div class="kpi-num">🌐</div><div class="kpi-label">Escopo global</div></div>
+        <div class="kpi"><div class="kpi-num">100%</div><div class="kpi-label">Rastreabilidade</div></div>
+        <div class="kpi"><div class="kpi-num">0</div><div class="kpi-label">Tolerância a erro crítico</div></div>
+      </div>
+    </div>
+
+    <!-- PROJETO 2 -->
+    <div class="project-card reveal">
+      <span class="proj-badge ai">RH Tech com IA</span>
+      <div class="project-name">Validação de sistemas<br>com inteligência artificial</div>
+      <div class="project-desc">
+        Testar um sistema com inteligência artificial é diferente de testar um software comum. No software convencional, a mesma entrada sempre produz o mesmo resultado. Em sistemas com IA, isso não acontece: o comportamento varia por natureza, e o conceito de "resposta correta" deixa de ser absoluto. O papel do QA muda: em vez de procurar o erro exato, é preciso identificar padrões de comportamento que saem do esperado.
+      </div>
+      <div class="proj-context">
+        <span>Desafio central:</span><br>
+        Como registrar uma falha em um sistema que, por definição, não é previsível? O que conta como bug quando o próprio resultado "varia por intenção"?
+      </div>
+      <div class="proj-detail-lines" style="margin-top:1.5rem;">
+        <div class="proj-detail-line">
+          <span class="pdl-status" style="color:var(--green);">APLICADO</span>
+          <span class="pdl-text">Mapeamento de situações-limite: entradas ambíguas, perfis com dados incompletos e cenários que a IA não havia sido treinada para lidar</span>
+        </div>
+        <div class="proj-detail-line">
+          <span class="pdl-status" style="color:var(--green);">APLICADO</span>
+          <span class="pdl-text">Análise de consistência entre respostas: a mesma entrada em sessões diferentes deveria gerar resultados dentro de um intervalo aceitável, sem contradições entre si</span>
+        </div>
+        <div class="proj-detail-line">
+          <span class="pdl-status" style="color:var(--green);">APLICADO</span>
+          <span class="pdl-text">Documentação de padrões de falha recorrentes que não seguem o formato de erro convencional, mas que exigem o mesmo nível de rastreabilidade</span>
+        </div>
+      </div>
+      <div class="project-kpis" style="margin-top:2rem;">
+        <div class="kpi"><div class="kpi-num">🤖</div><div class="kpi-label">IA validada</div></div>
+        <div class="kpi"><div class="kpi-num">∞</div><div class="kpi-label">Situações-limite mapeadas</div></div>
+        <div class="kpi"><div class="kpi-num">0</div><div class="kpi-label">Distorções sem documentação</div></div>
+      </div>
+    </div>
+
+    <!-- PROJETO 3 - FULL WIDTH -->
+    <div class="project-card full reveal">
+      <span class="proj-badge hrtech">RH Tech · Produto em produção</span>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:3rem;">
+        <div>
+          <div class="project-name">QA integrado ao<br>ciclo de produto</div>
+          <div class="project-desc">
+            Em uma plataforma de RH, os processos afetam diretamente a vida de quem trabalha na empresa. Qualidade, nesse contexto, deixa de ser uma verificação técnica e passa a ser uma responsabilidade com pessoas reais. Se o controle de acesso falha, um colaborador não consegue entrar no sistema no primeiro dia de trabalho. Se o registro de ponto tem um erro, a folha de pagamento é afetada. Cada teste carrega esse peso.
+          </div>
+          <div class="proj-context">
+            <span>O diferencial nesse contexto:</span><br>
+            QA participou desde o refinamento das histórias de usuário, usando a prática dos 3 Perfis para levantar cenários de risco antes de qualquer linha de código ser escrita. Entrar cedo no ciclo de produto reduziu o número de bugs encontrados apenas no final e aumentou a confiança do time na hora de publicar cada entrega.
+          </div>
+        </div>
+        <div>
+          <div style="font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:1rem;letter-spacing:0.1em;">// práticas de qualidade aplicadas</div>
+          <div class="proj-detail-lines">
+            <div class="proj-detail-line">
+              <span class="pdl-status" style="color:var(--green);">OK</span>
+              <span class="pdl-text">Critérios de aceite definidos junto com Produto e Desenvolvimento antes de qualquer desenvolvimento começar, eliminando interpretações diferentes que geram retrabalho</span>
+            </div>
+            <div class="proj-detail-line">
+              <span class="pdl-status" style="color:var(--green);">OK</span>
+              <span class="pdl-text">Registro de erro traduzido para linguagem de negócio: não "campo com erro", mas "colaborador sem acesso no primeiro dia de trabalho"</span>
+            </div>
+            <div class="proj-detail-line">
+              <span class="pdl-status" style="color:var(--green);">OK</span>
+              <span class="pdl-text">Validação de perfis e permissões com evidência documentada para cada combinação de acesso testada, garantindo que nada ficou sem verificação</span>
+            </div>
+            <div class="proj-detail-line">
+              <span class="pdl-status" style="color:var(--green);">OK</span>
+              <span class="pdl-text">Teste de regressão executado após cada correção para confirmar que a solução não criou novos problemas em outras partes do sistema</span>
+            </div>
+            <div class="proj-detail-line">
+              <span class="pdl-status" style="color:var(--accent);">em curso</span>
+              <span class="pdl-text">Automação dos fluxos mais críticos para reduzir o tempo de validação manual e ampliar a cobertura de testes em cada nova versão publicada</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- QA LAB -->
+<section id="qalab">
+  <div class="section-eyebrow reveal">Lab Interativo</div>
+  <h2 class="section-title reveal">Explore bugs<br>em um produto <em style="color:var(--accent);font-style:italic;">real</em></h2>
+  <div class="lab-intro reveal">
+    <p style="font-size:15px;color:var(--muted);line-height:1.75;">Este é um ambiente de loja funcional com bugs propositalmente plantados. Siga os casos de teste no painel ao lado, execute cada cenário na loja e registre o que encontrou. Alguns comportamentos são bugs reais. Outros são o sistema funcionando como esperado. Cabe a você descobrir a diferença.</p>
+  </div>
+
+  <div class="lab-layout reveal">
+    <!-- LOJA INTERATIVA -->
+    <div>
+      <div class="lab-shell">
+        <div class="lab-topbar">
+          <div class="lab-dots">
+            <div class="lab-dot r"></div>
+            <div class="lab-dot y"></div>
+            <div class="lab-dot g"></div>
+          </div>
+          <div class="lab-url" id="lab-url"><span>qa-store.lab</span>/login</div>
+        </div>
+
+        <!-- LOGIN -->
+        <div class="lab-screen active" id="screen-login">
+          <div class="login-screen">
+            <div class="login-box">
+              <div class="login-logo">QA Store</div>
+              <div class="login-sub">ambiente de testes // v1.4.2</div>
+              <div class="login-field">
+                <label>Usuário</label>
+                <input type="text" id="login-user" placeholder="Digite o usuário" autocomplete="off">
+              </div>
+              <div class="login-field">
+                <label>Senha</label>
+                <input type="password" id="login-pass" placeholder="Digite a senha">
+              </div>
+              <button class="login-btn" onclick="doLogin()">Entrar</button>
+              <div class="login-error" id="login-error"></div>
+              <div class="login-hint">
+                Usuários disponíveis:<br>
+                usuario_padrao / senha123<br>
+                usuario_bloqueado / senha123<br>
+                usuario_problema / senha123
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LOJA -->
+        <div class="lab-screen" id="screen-store">
+          <div class="store-screen">
+            <div class="store-header">
+              <span class="store-brand">QA Store</span>
+              <div class="store-nav">
+                <span id="store-username" style="font-size:12px;opacity:0.7;"></span>
+                <button class="cart-btn" onclick="goCart()">
+                  🛒 Carrinho
+                  <span class="cart-badge" id="cart-badge">0</span>
+                </button>
+                <button onclick="doLogout()">Sair</button>
+              </div>
+            </div>
+            <div class="store-toolbar">
+              <span class="store-title">Produtos disponíveis (<span id="product-count">6</span>)</span>
+              <div class="store-sort">
+                <select onchange="sortProducts(this.value)">
+                  <option value="default">Ordenar por</option>
+                  <option value="az">Nome A-Z</option>
+                  <option value="za">Nome Z-A</option>
+                  <option value="priceAsc">Preço: menor primeiro</option>
+                  <option value="priceDesc">Preço: maior primeiro</option>
+                </select>
+              </div>
+            </div>
+            <div class="products-grid" id="products-grid"></div>
+          </div>
+        </div>
+
+        <!-- CARRINHO -->
+        <div class="lab-screen" id="screen-cart">
+          <div class="store-header">
+            <span class="store-brand">QA Store</span>
+            <div class="store-nav">
+              <button onclick="goStore()">← Continuar comprando</button>
+              <button onclick="doLogout()">Sair</button>
+            </div>
+          </div>
+          <div class="cart-screen">
+            <div class="cart-header-row">
+              <h2>Seu Carrinho</h2>
+            </div>
+            <div class="cart-items" id="cart-items-list"></div>
+            <button class="checkout-btn" onclick="goCheckout()" style="margin-top:1rem;">Finalizar Compra</button>
+          </div>
+        </div>
+
+        <!-- CHECKOUT -->
+        <div class="lab-screen" id="screen-checkout">
+          <div class="store-header">
+            <span class="store-brand">QA Store</span>
+            <div class="store-nav">
+              <button onclick="goCart()">← Voltar ao carrinho</button>
+            </div>
+          </div>
+          <div class="checkout-screen">
+            <div class="checkout-title">Informações de entrega</div>
+            <div class="checkout-form">
+              <div class="checkout-field">
+                <label>Nome</label>
+                <input type="text" id="co-nome" placeholder="Seu nome">
+              </div>
+              <div class="checkout-field">
+                <label>Sobrenome</label>
+                <input type="text" id="co-sobrenome" placeholder="Seu sobrenome">
+              </div>
+              <div class="checkout-field">
+                <label>CEP</label>
+                <input type="text" id="co-cep" placeholder="00000-000">
+              </div>
+              <div class="checkout-error" id="checkout-error"></div>
+              <div class="checkout-actions">
+                <button class="checkout-cancel" onclick="goCart()">Cancelar</button>
+                <button class="checkout-continue" onclick="doCheckout()">Continuar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONFIRMAÇÃO -->
+        <div class="lab-screen" id="screen-confirm">
+          <div class="confirm-screen">
+            <div class="confirm-box">
+              <div class="confirm-icon">✅</div>
+              <div class="confirm-title">Pedido realizado!</div>
+              <div class="confirm-sub">Obrigado pela sua compra. Você receberá uma confirmação em breve.</div>
+              <button class="confirm-back" onclick="goStore()">Continuar comprando</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end lab-shell -->
+
+      <!-- PROGRESS -->
+      <div class="lab-progress">
+        <div class="progress-label">
+          <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">Progresso dos casos de teste</span>
+          <span id="progress-text" style="font-family:var(--font-mono);font-size:11px;color:var(--accent);">0 / 8</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+      </div>
+      <button class="lab-reset" onclick="resetLab()">↺ Reiniciar laboratório</button>
+    </div>
+
+    <!-- SIDEBAR: CASOS DE TESTE -->
+    <div class="lab-sidebar">
+      <div class="sidebar-header">// Casos de Teste</div>
+      <div class="test-cases" id="test-cases">
+        <!-- gerado por JS -->
+      </div>
+      <div class="lab-instruction" id="lab-instruction">
+        <div class="instruction-header">
+          <span class="instruction-title" id="instruction-title">Selecione um caso</span>
+          <span class="instruction-badge tc-status pending" id="instruction-badge">PENDENTE</span>
+        </div>
+        <div class="instruction-body">
+          <p class="instruction-desc" id="instruction-desc">Clique em um caso de teste ao lado para ver as instruções de execução.</p>
+          <ul class="instruction-steps" id="instruction-steps"></ul>
+          <div id="instruction-result"></div>
+          <div class="lab-feedback" id="lab-feedback"></div>
+          <div class="result-actions" id="result-actions" style="display:none;">
+            <button class="btn-pass" onclick="markResult('pass')">✓ Passou</button>
+            <button class="btn-fail" onclick="markResult('fail')">✗ Falhou</button>
+            <button class="btn-bug" onclick="markResult('bug')">⚠ Bug</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- KNOWLEDGE GUIDE -->
+<section id="knowledge">
+  <div class="section-eyebrow reveal">Guia Prático</div>
+  <h2 class="section-title reveal">Perguntas que QA<br>faz no dia a dia</h2>
+  <p class="section-sub reveal">Boa parte do trabalho de qualidade está nas perguntas que se faz antes, durante e depois de testar. Cada bloco abaixo é um conjunto de perguntas reais para momentos reais do ciclo.</p>
+  <div class="knowledge-grid">
+    <div class="know-card reveal">
+      <div class="know-tag">Na definição da funcionalidade</div>
+      <div class="know-title">Pergunte antes de aceitar a funcionalidade</div>
+      <div class="know-body">Toda funcionalidade chega com lacunas. As perguntas abaixo ajudam a descobrir essas lacunas antes de qualquer código existir.</div>
+      <ul class="know-list">
+        <li>O que acontece se o campo vier vazio ou com símbolos inesperados?</li>
+        <li>Qual é o comportamento esperado em telas muito pequenas?</li>
+        <li>O sistema precisa funcionar sem internet? Por quanto tempo?</li>
+        <li>O que o usuário vê se o sistema demorar mais de 5 segundos para responder?</li>
+        <li>Existe alguma restrição de acesso por tipo de usuário nessa funcionalidade?</li>
+      </ul>
+    </div>
+    <div class="know-card reveal">
+      <div class="know-tag">No registro do erro</div>
+      <div class="know-title">Conecte a falha ao impacto real</div>
+      <div class="know-body">Um bug sem contexto de impacto fica esperando. Com contexto claro, entra nas próximas prioridades. As perguntas abaixo ajudam a construir esse contexto.</div>
+      <ul class="know-list">
+        <li>Qual caminho do usuário é bloqueado por esse problema?</li>
+        <li>Quantos usuários são afetados? Em qual contexto ou segmento?</li>
+        <li>Existe custo financeiro direto mensurável?</li>
+        <li>A falha causa perda silenciosa (dado incorreto sem mensagem de erro visível)?</li>
+        <li>Esse problema já apareceu antes? Existe um padrão de recorrência?</li>
+      </ul>
+    </div>
+    <div class="know-card reveal">
+      <div class="know-tag">Durante os testes</div>
+      <div class="know-title">Vá além do caminho esperado</div>
+      <div class="know-body">O caminho esperado é o que a pessoa de desenvolvimento já testou. Os problemas reais estão nas situações que ninguém planejou.</div>
+      <ul class="know-list">
+        <li>Teste os limites: o máximo e o mínimo permitido em cada campo</li>
+        <li>Cancele ações no meio do caminho: feche a janela, use o botão voltar do navegador</li>
+        <li>Combine diferentes níveis de acesso com ações não previstas</li>
+        <li>Simule conexão lenta ou perda de internet durante uma ação crítica</li>
+        <li>Repita a mesma ação duas vezes em sequência rápida</li>
+      </ul>
+    </div>
+    <div class="know-card reveal">
+      <div class="know-tag">Na hora de priorizar</div>
+      <div class="know-title">Defenda a gravidade com dados</div>
+      <div class="know-body">Classificar a gravidade de um bug sem justificativa é um chute. Com dados e contexto, essa classificação vira um argumento.</div>
+      <ul class="know-list">
+        <li>CRÍTICO: bloqueia um fluxo principal para qualquer usuário</li>
+        <li>ALTO: compromete a experiência de forma significativa sem bloquear totalmente</li>
+        <li>MÉDIO: afeta uma funcionalidade secundária ou um grupo menor de usuários</li>
+        <li>BAIXO: problema visual ou de usabilidade sem impacto no funcionamento</li>
+        <li>Use dados de análise para justificar: volume de acessos, taxa de erro registrada</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT / POSITIONING -->
+<section id="about">
+  <div class="about-grid">
+    <div class="about-left reveal">
+      <div class="section-eyebrow">Visão de produto em qualidade</div>
+      <h2 class="about-title">
+        Qualidade começa<br>
+        <em>antes do código</em>
+      </h2>
+      <div class="about-body">
+        <p>Quando qualidade entra cedo no ciclo, os problemas ainda são fáceis de resolver. A participação no refinamento, nos critérios de aceite e na definição do que precisa ser entregue muda o tipo de conversa que QA tem com o time.</p>
+        <p>Não é mais "esse comportamento está errado" depois do código pronto. É "o que acontece se o usuário fizer isso?" antes de qualquer linha ser escrita. Essa mudança de momento é o que torna QA uma parte ativa do processo, não uma etapa final.</p>
+        <p>O resultado aparece na qualidade das entregas, na clareza dos critérios e na confiança do time ao publicar algo novo.</p>
+      </div>
+    </div>
+    <div class="about-right reveal">
+      <ul class="skill-list">
+        <li class="skill-item">
+          <span class="skill-name">O que significa "pronto" e BDD</span>
+          <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:92%"></div></div>
+          <span class="skill-lvl">Avançado</span>
+        </li>
+        <li class="skill-item">
+          <span class="skill-name">Registro de erros e falhas</span>
+          <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:95%"></div></div>
+          <span class="skill-lvl">Avançado</span>
+        </li>
+        <li class="skill-item">
+          <span class="skill-name">Testes Exploratórios</span>
+          <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:88%"></div></div>
+          <span class="skill-lvl">Avançado</span>
+        </li>
+        <li class="skill-item">
+          <span class="skill-name">Custo real de cada falha no Produto</span>
+          <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:85%"></div></div>
+          <span class="skill-lvl">Avançado</span>
+        </li>
+        <li class="skill-item">
+          <span class="skill-name">Validação de IA e sistemas adaptativos</span>
+          <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:78%"></div></div>
+          <span class="skill-lvl">Sólido</span>
+        </li>
+        <li class="skill-item">
+          <span class="skill-name">Qualidade em processos ágeis</span>
+          <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:90%"></div></div>
+          <span class="skill-lvl">Avançado</span>
+        </li>
+        <li class="skill-item">
+          <span class="skill-name">Pensamento de Produto</span>
+          <div class="skill-bar-wrap"><div class="skill-bar-fill" style="width:80%"></div></div>
+          <span class="skill-lvl">Forte</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <span>// Guia Prático de QA com Visão de Produto</span>
+  <span>Compartilhe. Use. Melhore seu produto.</span>
+</footer>
+
+<script>
+// === CURSOR ===
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e=>{
+  mx=e.clientX; my=e.clientY;
+  cur.style.left=mx+'px'; cur.style.top=my+'px';
+});
+function animRing(){
+  rx+=(mx-rx)*0.15; ry+=(my-ry)*0.15;
+  ring.style.left=rx+'px'; ring.style.top=ry+'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+document.querySelectorAll('a,button,.btn-sm,.btn-primary,.btn-ghost').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{
+    cur.style.width='20px'; cur.style.height='20px';
+    ring.style.width='50px'; ring.style.height='50px';
+  });
+  el.addEventListener('mouseleave',()=>{
+    cur.style.width='10px'; cur.style.height='10px';
+    ring.style.width='36px'; ring.style.height='36px';
+  });
+});
+
+// === REVEAL ON SCROLL ===
+const reveals = document.querySelectorAll('.reveal');
+const obs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){ e.target.classList.add('visible'); }
+  });
+},{threshold:0.1});
+reveals.forEach(r=>obs.observe(r));
+
+// === COUNTER ANIMATION ===
+function animateCount(el){
+  const target = parseInt(el.dataset.count);
+  if(isNaN(target)) return;
+  let current = 0;
+  const step = Math.max(1, Math.ceil(target/60));
+  const t = setInterval(()=>{
+    current = Math.min(current+step, target);
+    el.textContent = current + (el.dataset.suffix || '');
+    if(current>=target) clearInterval(t);
+  },20);
+}
+const statObs = new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      e.target.querySelectorAll('[data-count]').forEach(animateCount);
+      statObs.unobserve(e.target);
+    }
+  });
+},{threshold:0.5});
+document.querySelectorAll('.stats-bar').forEach(el=>statObs.observe(el));
+
+// === BUG GAME ===
+const canvas = document.getElementById('bug-canvas');
+const ctx = canvas.getContext('2d');
+let W,H;
+function resize(){
+  const wrap = document.getElementById('bug-canvas-wrap');
+  W = canvas.width = wrap.clientWidth;
+  H = canvas.height = wrap.clientHeight - 38;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const BUG_TYPES = [
+  { id:'BUG-001', desc:'Botão de pagamento não responde no mobile', sev:'critical', emoji:'💳', color:'#ff4d4d' },
+  { id:'BUG-002', desc:'Formulário aceita e-mail inválido', sev:'high', emoji:'📧', color:'#ff7c57' },
+  { id:'BUG-003', desc:'Carregamento infinito na página de pagamento', sev:'critical', emoji:'⏳', color:'#ff4d4d' },
+  { id:'BUG-004', desc:'Texto sobreposto em tela pequena', sev:'medium', emoji:'📱', color:'#ffcc00' },
+  { id:'BUG-005', desc:'Filtro de busca não reinicia corretamente', sev:'medium', emoji:'🔍', color:'#ffcc00' },
+  { id:'BUG-006', desc:'Token de autenticação não expira corretamente', sev:'critical', emoji:'🔐', color:'#ff4d4d' },
+  { id:'BUG-007', desc:'Imagem do produto não carrega (404)', sev:'high', emoji:'🖼️', color:'#ff7c57' },
+  { id:'BUG-008', desc:'Dica de texto aparece fora da área visível', sev:'low', emoji:'💬', color:'#57c8ff' },
+  { id:'BUG-009', desc:'Data de entrega calculada de forma incorreta', sev:'high', emoji:'📅', color:'#ff7c57' },
+  { id:'BUG-010', desc:'Rolagem travada em janela flutuante no iOS', sev:'medium', emoji:'📜', color:'#ffcc00' },
+  { id:'BUG-011', desc:'Resposta do servidor é OK mas dados estão vazios', sev:'critical', emoji:'🔌', color:'#ff4d4d' },
+  { id:'BUG-012', desc:'Cor de fundo não muda no modo escuro', sev:'low', emoji:'🌙', color:'#57c8ff' },
+];
+let bugs=[], score=0, paused=false, fast=false;
+let conv=82, ret=71, nps=65, rev=12000;
+
+class Bug {
+  constructor(){
+    const t = BUG_TYPES[Math.floor(Math.random()*BUG_TYPES.length)];
+    Object.assign(this, t);
+    this.x = 60 + Math.random()*(W-120);
+    this.y = 60 + Math.random()*(H-120);
+    this.vx = (Math.random()-0.5)*1.2 * (fast?2:1);
+    this.vy = (Math.random()-0.5)*1.2 * (fast?2:1);
+    this.size = 28;
+    this.pulseT = Math.random()*Math.PI*2;
+    this.captured = false;
+    this.flash = 0;
+    this.age = 0;
+  }
+  update(){
+    this.pulseT += 0.04;
+    this.age++;
+    if(this.flash > 0) this.flash--;
+    this.x += this.vx*(fast?2:1); this.y += this.vy*(fast?2:1);
+    if(this.x<30||this.x>W-30) this.vx*=-1;
+    if(this.y<30||this.y>H-30) this.vy*=-1;
+  }
+  draw(){
+    if(this.captured) return;
+    const pulse = 1+0.15*Math.sin(this.pulseT);
+    const s = this.size * pulse;
+    ctx.save();
+    ctx.globalAlpha = this.flash>0 ? 0.3 : 0.85;
+    if(this.sev==='critical'){
+      ctx.beginPath(); ctx.arc(this.x,this.y,s+8,0,Math.PI*2);
+      ctx.strokeStyle = this.color+'44'; ctx.lineWidth=2; ctx.stroke();
+    }
+    ctx.beginPath(); ctx.arc(this.x,this.y,s,0,Math.PI*2);
+    ctx.fillStyle = this.color+'22'; ctx.fill();
+    ctx.strokeStyle = this.color; ctx.lineWidth=1.5; ctx.stroke();
+    ctx.globalAlpha = this.flash>0 ? 0.2 : 1;
+    ctx.font = `${s*0.8}px serif`; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(this.emoji, this.x, this.y);
+    ctx.restore();
+  }
+  isHit(px,py){ return Math.hypot(px-this.x,py-this.y) < this.size+10; }
+}
+
+function spawnBug(){
+  if(bugs.length < 8) bugs.push(new Bug());
+}
+setInterval(()=>{ if(!paused) spawnBug(); },2200);
+spawnBug(); spawnBug(); spawnBug();
+
+const termLines = [
+  'Monitoramento ativo...',
+  'Conectado a 1.247 sessões',
+  'Analisando comportamentos...',
+  'Anomalia detectada na rota /checkout',
+  'Alerta: error rate +3.2%',
+  'Sessão do usuário: tempo esgotado em /cart',
+  'Erro crítico: pagamento iOS bloqueado',
+  'Indicadores caindo em tempo real...',
+];
+let tl=0;
+setInterval(()=>{
+  if(!paused){
+    document.getElementById('term-out').textContent = termLines[tl%termLines.length];
+    tl++;
+  }
+},2500);
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,0.03)'; ctx.lineWidth=1;
+  for(let x=0;x<W;x+=40){ ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke(); }
+  for(let y=0;y<H;y+=40){ ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke(); }
+  if(!paused) bugs.forEach(b=>b.update());
+  bugs.forEach(b=>b.draw());
+  requestAnimationFrame(draw);
+}
+draw();
+
+canvas.addEventListener('click', e=>{
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width/rect.width, scaleY = canvas.height/rect.height;
+  const px=(e.clientX-rect.left)*scaleX, py=(e.clientY-rect.top)*scaleY;
+  bugs.forEach(b=>{
+    if(!b.captured && b.isHit(px,py)){
+      b.captured=true; score++;
+      document.getElementById('score').textContent=score;
+      logBug(b);
+      degradeMetrics(b);
+      setTimeout(()=>{ bugs=bugs.filter(x=>x!==b); },300);
+    }
+  });
+});
+
+function logBug(b){
+  const log = document.getElementById('bug-log');
+  const el = document.createElement('div');
+  el.className = `bug-entry ${b.sev}`;
+  el.innerHTML = `<div class="bug-id">${b.id} · ${new Date().toLocaleTimeString('pt-BR')}</div><div class="bug-desc">${b.desc}</div><div class="bug-severity">● ${b.sev.toUpperCase()}</div>`;
+  log.innerHTML = '';
+  log.appendChild(el);
+  const prev = JSON.parse(sessionStorage.getItem('bugLog')||'[]');
+  prev.unshift({id:b.id,desc:b.desc,sev:b.sev});
+  if(prev.length>5) prev.pop();
+  prev.forEach(entry=>{
+    if(entry.id===b.id) return;
+    const e2=document.createElement('div');
+    e2.className=`bug-entry ${entry.sev}`;
+    e2.innerHTML=`<div class="bug-id">${entry.id}</div><div class="bug-desc">${entry.desc}</div><div class="bug-severity">● ${entry.sev.toUpperCase()}</div>`;
+    log.appendChild(e2);
+  });
+  sessionStorage.setItem('bugLog',JSON.stringify(prev.slice(0,5)));
+}
+
+function degradeMetrics(b){
+  const mult = {critical:0.08, high:0.04, medium:0.02, low:0.005}[b.sev]||0.02;
+  conv = Math.max(10, conv - conv*mult*2);
+  ret = Math.max(10, ret - ret*mult*1.5);
+  nps = Math.max(0, nps - nps*mult);
+  rev = Math.max(0, rev - rev*mult*3);
+  updateMetrics();
+}
+function updateMetrics(){
+  document.getElementById('conv-bar').style.width=conv+'%';
+  document.getElementById('ret-bar').style.width=ret+'%';
+  document.getElementById('nps-bar').style.width=nps+'%';
+  document.getElementById('rev-bar').style.width=(rev/120)+'%';
+  document.getElementById('conv-val').textContent=Math.round(conv)+'%';
+  document.getElementById('ret-val').textContent=Math.round(ret)+'%';
+  document.getElementById('nps-val').textContent=Math.round(nps);
+  document.getElementById('rev-val').textContent='R$'+Math.round(rev/1000)+'k';
+  const bars = [
+    {el:'conv-bar',v:conv,max:100},
+    {el:'ret-bar',v:ret,max:100},
+    {el:'nps-bar',v:nps,max:100},
+    {el:'rev-bar',v:rev,max:12000},
+  ];
+  bars.forEach(b=>{
+    const pct=b.v/b.max;
+    const fill=document.getElementById(b.el);
+    fill.style.background = pct>0.6?'var(--green)':pct>0.35?'var(--accent)':'var(--red)';
+  });
+}
+
+function gameToggle(){
+  paused=!paused;
+  const btn=document.getElementById('btn-play');
+  btn.textContent=paused?'Retomar':'Pausar';
+  btn.classList.toggle('active',!paused);
+}
+function gameReset(){
+  bugs=[]; score=0; conv=82; ret=71; nps=65; rev=12000;
+  document.getElementById('score').textContent='0';
+  document.getElementById('bug-log').innerHTML='<div style="font-size:12px;color:var(--muted);padding:1rem 0;">Reiniciando monitoramento...</div>';
+  updateMetrics();
+  spawnBug(); spawnBug(); spawnBug();
+}
+function toggleSpeed(){
+  fast=!fast;
+  const btn=document.getElementById('btn-speed');
+  btn.textContent=fast?'Velocidade: Rápida':'Velocidade: Normal';
+  btn.classList.toggle('active',fast);
+}
+
+// ===== QA LAB =====
+const USERS = {
+  'usuario_padrao': { pass: 'senha123', locked: false, problem: false },
+  'usuario_bloqueado': { pass: 'senha123', locked: true, problem: false },
+  'usuario_problema': { pass: 'senha123', locked: false, problem: true },
+};
+
+const PRODUCTS = [
+  { id:1, name:'Camiseta QA Edition', desc:'100% algodão. Ideal para quem encontra bugs antes do café.', price: 59.90, emoji:'👕' },
+  { id:2, name:'Caneca "Bug Free"', desc:'Porque nenhum dia começa sem café e sem um plano de testes.', price: 34.90, emoji:'☕' },
+  { id:3, name:'Mousepad Kanban', desc:'Organize suas tarefas enquanto testa. Tamanho desk.', price: 49.90, emoji:'🖱️' },
+  { id:4, name:'Adesivos de Severidade', desc:'Pack com 20 adesivos: Critical, High, Medium, Low.', price: 19.90, emoji:'🏷️' },
+  { id:5, name:'Livro: Testando com Propósito', desc:'Do critério de aceite ao registro de falha. Edição revisada.', price: 89.90, emoji:'📚' },
+  { id:6, name:'Planner de Testes', desc:'Planejar bem é metade do teste. 12 meses de cobertura.', price: 44.90, emoji:'📋' },
+];
+
+let currentUser = null;
+let cart = [];
+let isProblemUser = false;
+
+const TEST_CASES = [
+  {
+    id: 'TC-01', name: 'Login com credenciais válidas', type: 'positivo', sev: 'critical',
+    desc: 'Verificar se o sistema permite o login com usuário e senha corretos.',
+    steps: ['Acesse a tela de login','Insira o usuário: usuario_padrao','Insira a senha: senha123','Clique em "Entrar"'],
+    expected: 'O sistema redireciona para a página de produtos. Nenhuma mensagem de erro é exibida.',
+    bugNote: null, screen: 'login'
+  },
+  {
+    id: 'TC-02', name: 'Login sem preencher os campos', type: 'negativo', sev: 'high',
+    desc: 'Verificar se o sistema exibe mensagem de erro ao tentar logar com campos vazios.',
+    steps: ['Acesse a tela de login','Deixe os campos de usuário e senha em branco','Clique em "Entrar"'],
+    expected: 'O sistema exibe uma mensagem de erro indicando que os campos são obrigatórios.',
+    bugNote: null, screen: 'login'
+  },
+  {
+    id: 'TC-03', name: 'Login com usuário bloqueado', type: 'negativo', sev: 'high',
+    desc: 'Verificar se o sistema impede o acesso de um usuário bloqueado e exibe mensagem adequada.',
+    steps: ['Acesse a tela de login','Insira o usuário: usuario_bloqueado','Insira a senha: senha123','Clique em "Entrar"'],
+    expected: 'O sistema exibe mensagem informando que o usuário está bloqueado e não permite o acesso.',
+    bugNote: null, screen: 'login'
+  },
+  {
+    id: 'TC-04', name: 'Login com senha incorreta', type: 'negativo', sev: 'medium',
+    desc: 'Verificar se o sistema rejeita corretamente uma senha errada.',
+    steps: ['Acesse a tela de login','Insira o usuário: usuario_padrao','Insira qualquer senha incorreta (ex: 12345)','Clique em "Entrar"'],
+    expected: 'O sistema exibe mensagem de erro. O acesso não é liberado.',
+    bugNote: null, screen: 'login'
+  },
+  {
+    id: 'TC-05', name: 'Adicionar produto ao carrinho', type: 'positivo', sev: 'critical',
+    desc: 'Verificar se o produto é adicionado corretamente ao carrinho.',
+    steps: ['Faça login com usuario_padrao / senha123','Na página de produtos, clique em "Adicionar" em qualquer produto','Observe o ícone do carrinho no topo da página'],
+    expected: 'O produto é adicionado. O contador do carrinho é atualizado corretamente.',
+    bugNote: null, screen: 'store'
+  },
+  {
+    id: 'TC-06', name: 'Checkout sem preencher campos obrigatórios', type: 'negativo', sev: 'high',
+    desc: 'Verificar se o sistema bloqueia a finalização quando campos obrigatórios estão vazios.',
+    steps: ['Faça login e adicione um produto ao carrinho','Acesse o carrinho e clique em "Finalizar Compra"','Deixe todos os campos em branco','Clique em "Continuar"'],
+    expected: 'O sistema exibe mensagem de erro indicando quais campos são obrigatórios. O pedido não é finalizado.',
+    bugNote: null, screen: 'checkout'
+  },
+  {
+    id: 'TC-07', name: 'Checkout com apenas nome preenchido', type: 'negativo', sev: 'medium',
+    desc: 'Verificar se o sistema valida todos os campos obrigatórios individualmente.',
+    steps: ['Faça login e adicione um produto ao carrinho','Acesse o carrinho e clique em "Finalizar Compra"','Preencha apenas o campo "Nome" e deixe os demais vazios','Clique em "Continuar"'],
+    expected: 'O sistema exibe erro indicando que Sobrenome e CEP são obrigatórios.',
+    bugNote: '⚠ Bug plantado: o sistema exibe apenas o primeiro campo faltante, não todos. Isso é um comportamento incorreto que pode confundir o usuário.',
+    screen: 'checkout'
+  },
+  {
+    id: 'TC-08', name: 'Comportamento do usuario_problema na loja', type: 'exploratório', sev: 'high',
+    desc: 'Verificar se a loja funciona normalmente para o usuario_problema. Atenção: este usuário tem comportamentos inesperados.',
+    steps: ['Faça login com usuario_problema / senha123','Observe os produtos exibidos na listagem','Tente adicionar produtos ao carrinho','Tente finalizar a compra'],
+    expected: 'A loja deveria funcionar normalmente para qualquer usuário autenticado.',
+    bugNote: '⚠ Bug plantado: o usuario_problema encontra falhas na ordenação da loja. Os produtos são exibidos em ordem incorreta independente do filtro selecionado.',
+    screen: 'store'
+  }
+];
+
+let tcResults = {};
+let activeTcId = null;
+
+function renderTestCases() {
+  const container = document.getElementById('test-cases');
+  container.innerHTML = '';
+  TEST_CASES.forEach(tc => {
+    const div = document.createElement('div');
+    div.className = 'test-case' + (activeTcId === tc.id ? ' active' : '');
+    div.onclick = () => selectTestCase(tc.id);
+    const result = tcResults[tc.id] || 'pending';
+    const statusMap = { pending: 'PENDENTE', pass: 'PASSOU', fail: 'FALHOU', bug: 'BUG' };
+    div.innerHTML = `
+      <div class="tc-id">${tc.id} · ${tc.type.toUpperCase()} · SEV: ${tc.sev.toUpperCase()}</div>
+      <div class="tc-name">${tc.name}</div>
+      <span class="tc-status ${result}">${statusMap[result]}</span>
+    `;
+    container.appendChild(div);
+  });
+  updateProgress();
+}
+
+function selectTestCase(id) {
+  activeTcId = id;
+  const tc = TEST_CASES.find(t => t.id === id);
+  if (!tc) return;
+
+  document.getElementById('instruction-title').textContent = `${tc.id}: ${tc.name}`;
+  const result = tcResults[id] || 'pending';
+  const badge = document.getElementById('instruction-badge');
+  badge.className = `instruction-badge tc-status ${result}`;
+  const statusMap = { pending: 'PENDENTE', pass: 'PASSOU', fail: 'FALHOU', bug: 'BUG' };
+  badge.textContent = statusMap[result];
+
+  document.getElementById('instruction-desc').textContent = tc.desc;
+
+  const steps = document.getElementById('instruction-steps');
+  steps.innerHTML = tc.steps.map((s, i) => `<li><span class="step-num">${i+1}.</span><span>${s}</span></li>`).join('');
+
+  const resultDiv = document.getElementById('instruction-result');
+  resultDiv.innerHTML = `
+    <div class="expected-result"><span>Resultado esperado:</span><br>${tc.expected}</div>
+    ${tc.bugNote ? `<div class="bug-result"><span>Comportamento observado:</span><br>${tc.bugNote}</div>` : ''}
+  `;
+
+  // Limpa feedback anterior e mostra botões
+  const fb = document.getElementById('lab-feedback');
+  fb.className = 'lab-feedback';
+  fb.textContent = '';
+
+  document.getElementById('result-actions').style.display = 'flex';
+  renderTestCases();
+
+  // Rola o painel de instrução de volta ao topo dentro da sidebar
+  const instrPanel = document.getElementById('lab-instruction');
+  if (instrPanel) instrPanel.scrollTop = 0;
+}
+
+function markResult(status) {
+  if (!activeTcId) return;
+  tcResults[activeTcId] = status;
+
+  const badge = document.getElementById('instruction-badge');
+  const statusMap = { pending: 'PENDENTE', pass: 'PASSOU', fail: 'FALHOU', bug: 'BUG' };
+  badge.className = `instruction-badge tc-status ${status}`;
+  badge.textContent = statusMap[status];
+
+  // Feedback imediato e visível
+  const fb = document.getElementById('lab-feedback');
+  if (status === 'pass') {
+    fb.className = 'lab-feedback pass show';
+    fb.textContent = '✓ Ótimo! O comportamento está correto. Avançando para o próximo caso...';
+  } else if (status === 'fail') {
+    fb.className = 'lab-feedback fail show';
+    fb.textContent = 'Boa observação. Esse comportamento não está correto e precisa ser ajustado para garantir uma melhor experiência.';
+  } else if (status === 'bug') {
+    fb.className = 'lab-feedback bug show';
+    fb.textContent = 'Ótimo olhar. Isso indica um possível bug e deve ser investigado para evitar impacto no usuário.';
+  }
+
+  // Garante que o feedback fique visível — rola o painel interno para o fim
+  setTimeout(() => {
+    const instrPanel = document.getElementById('lab-instruction');
+    if (instrPanel) instrPanel.scrollTop = instrPanel.scrollHeight;
+  }, 50);
+
+  renderTestCases();
+
+  // Se passou: avança automaticamente para o próximo caso após breve pausa
+  if (status === 'pass') {
+    const currentIndex = TEST_CASES.findIndex(t => t.id === activeTcId);
+    const nextIndex = currentIndex + 1;
+    if (nextIndex < TEST_CASES.length) {
+      setTimeout(() => {
+        selectTestCase(TEST_CASES[nextIndex].id);
+      }, 1400);
+    }
+  }
+}
+
+function updateProgress() {
+  const done = Object.keys(tcResults).length;
+  const total = TEST_CASES.length;
+  document.getElementById('progress-text').textContent = `${done} / ${total}`;
+  document.getElementById('progress-fill').style.width = `${(done/total)*100}%`;
+}
+
+function resetLab() {
+  tcResults = {};
+  activeTcId = null;
+  cart = [];
+  currentUser = null;
+  isProblemUser = false;
+  showScreen('login');
+  document.getElementById('lab-url').innerHTML = '<span>qa-store.lab</span>/login';
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-error').classList.remove('show');
+  document.getElementById('instruction-title').textContent = 'Selecione um caso';
+  document.getElementById('instruction-badge').className = 'instruction-badge tc-status pending';
+  document.getElementById('instruction-badge').textContent = 'PENDENTE';
+  document.getElementById('instruction-desc').textContent = 'Clique em um caso de teste ao lado para ver as instruções de execução.';
+  document.getElementById('instruction-steps').innerHTML = '';
+  document.getElementById('instruction-result').innerHTML = '';
+  const fb = document.getElementById('lab-feedback');
+  fb.className = 'lab-feedback';
+  fb.textContent = '';
+  document.getElementById('result-actions').style.display = 'none';
+  renderTestCases();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.lab-screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+function doLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  const errEl = document.getElementById('login-error');
+  if (!user && !pass) { errEl.textContent = 'Usuário e senha são obrigatórios.'; errEl.classList.add('show'); return; }
+  if (!user) { errEl.textContent = 'O campo usuário é obrigatório.'; errEl.classList.add('show'); return; }
+  if (!pass) { errEl.textContent = 'O campo senha é obrigatório.'; errEl.classList.add('show'); return; }
+  const userData = USERS[user];
+  if (!userData) { errEl.textContent = 'Usuário não encontrado. Verifique as credenciais.'; errEl.classList.add('show'); return; }
+  if (userData.locked) { errEl.textContent = 'Acesso bloqueado: este usuário foi suspenso. Entre em contato com o suporte.'; errEl.classList.add('show'); return; }
+  if (userData.pass !== pass) { errEl.textContent = 'Senha incorreta. Verifique e tente novamente.'; errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+  currentUser = user;
+  isProblemUser = userData.problem;
+  cart = [];
+  document.getElementById('store-username').textContent = user;
+  renderProducts();
+  showScreen('store');
+  document.getElementById('lab-url').innerHTML = '<span>qa-store.lab</span>/produtos';
+}
+
+function doLogout() {
+  currentUser = null; isProblemUser = false; cart = [];
+  document.getElementById('login-user').value = '';
+  document.getElementById('login-pass').value = '';
+  document.getElementById('login-error').classList.remove('show');
+  showScreen('login');
+  document.getElementById('lab-url').innerHTML = '<span>qa-store.lab</span>/login';
+}
+
+function renderProducts(order) {
+  let prods = [...PRODUCTS];
+  if (isProblemUser) {
+    prods = [PRODUCTS[3], PRODUCTS[5], PRODUCTS[1], PRODUCTS[0], PRODUCTS[4], PRODUCTS[2]];
+  } else {
+    if (order === 'az') prods.sort((a,b)=>a.name.localeCompare(b.name));
+    else if (order === 'za') prods.sort((a,b)=>b.name.localeCompare(a.name));
+    else if (order === 'priceAsc') prods.sort((a,b)=>a.price-b.price);
+    else if (order === 'priceDesc') prods.sort((a,b)=>b.price-a.price);
+  }
+  const grid = document.getElementById('products-grid');
+  grid.innerHTML = '';
+  prods.forEach(p => {
+    const inCart = cart.some(c=>c.id===p.id);
+    const div = document.createElement('div');
+    div.className = 'product-card';
+    div.innerHTML = `<div class="product-img-placeholder">${p.emoji}</div><div class="product-name">${p.name}</div><div class="product-desc">${p.desc}</div><div class="product-footer"><span class="product-price">R$ ${p.price.toFixed(2).replace('.',',')}</span><button class="add-btn ${inCart?'added':''}" onclick="addToCart(${p.id})">${inCart?'Adicionado':'Adicionar'}</button></div>`;
+    grid.appendChild(div);
+  });
+  updateCartBadge();
+}
+
+function sortProducts(val) { renderProducts(val); }
+
+function addToCart(productId) {
+  const p = PRODUCTS.find(p=>p.id===productId);
+  if (!p) return;
+  if (!cart.some(c=>c.id===productId)) { cart.push({...p, qty:1}); renderProducts(); updateCartBadge(); }
+}
+
+function updateCartBadge() {
+  const badge = document.getElementById('cart-badge');
+  if (cart.length > 0) { badge.textContent = cart.length; badge.classList.add('show'); }
+  else { badge.classList.remove('show'); }
+}
+
+function goCart() {
+  const list = document.getElementById('cart-items-list');
+  if (cart.length === 0) {
+    list.innerHTML = '<div class="cart-empty">Seu carrinho está vazio.</div>';
+  } else {
+    list.innerHTML = cart.map(item => `<div class="cart-item"><div class="cart-item-info"><div class="cart-item-name">${item.name}</div><div class="cart-item-desc">${item.desc}</div><div class="cart-item-qty">Quantidade: 1</div></div><div class="cart-item-price">R$ ${item.price.toFixed(2).replace('.',',')}</div></div>`).join('');
+  }
+  showScreen('cart');
+  document.getElementById('lab-url').innerHTML = '<span>qa-store.lab</span>/carrinho';
+}
+
+function goStore() {
+  renderProducts();
+  showScreen('store');
+  document.getElementById('lab-url').innerHTML = '<span>qa-store.lab</span>/produtos';
+}
+
+function goCheckout() {
+  if (cart.length === 0) { goStore(); return; }
+  document.getElementById('co-nome').value = '';
+  document.getElementById('co-sobrenome').value = '';
+  document.getElementById('co-cep').value = '';
+  document.getElementById('checkout-error').classList.remove('show');
+  showScreen('checkout');
+  document.getElementById('lab-url').innerHTML = '<span>qa-store.lab</span>/checkout';
+}
+
+function doCheckout() {
+  const nome = document.getElementById('co-nome').value.trim();
+  const sob = document.getElementById('co-sobrenome').value.trim();
+  const cep = document.getElementById('co-cep').value.trim();
+  const errEl = document.getElementById('checkout-error');
+  if (!nome && !sob && !cep) { errEl.textContent = 'Nome, Sobrenome e CEP são obrigatórios.'; errEl.classList.add('show'); return; }
+  if (!nome) { errEl.textContent = 'Nome é obrigatório.'; errEl.classList.add('show'); return; }
+  if (!sob) { errEl.textContent = 'Sobrenome é obrigatório.'; errEl.classList.add('show'); return; }
+  if (!cep) { errEl.textContent = 'CEP é obrigatório.'; errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+  cart = [];
+  updateCartBadge();
+  showScreen('confirm');
+  document.getElementById('lab-url').innerHTML = '<span>qa-store.lab</span>/confirmacao';
+}
+
+// Init
+renderTestCases();
+</script>
+</body>
+</html>
